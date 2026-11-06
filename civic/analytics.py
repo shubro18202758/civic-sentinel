@@ -101,16 +101,16 @@ async def ensure_rules() -> None:
 
 async def _counts_by_window(hours: int, n_windows: int, category: str | None, entity: str | None) -> list[int]:
     now = dt.datetime.now(dt.timezone.utc); out = []
-    join = "JOIN record_locations rl ON rl.record_id=e.id" if entity else ""
+    join = "JOIN record_locations rl ON rl.record_id=e.id AND rl.entity_id=$4" if entity else ""
     for i in range(n_windows):
         t = now - dt.timedelta(hours=hours * i); f = t - dt.timedelta(hours=hours)
-        n = await db.fetchval(f"WITH {EFF} SELECT count(DISTINCT e.cluster) FROM eff e {join} WHERE e.relevant AND e.published_at > $1 AND e.published_at <= $2 AND ($3::text IS NULL OR e.category=$3) AND ($4::text IS NULL OR rl.entity_id=$4)", f, t, category, entity)
+        n = await db.fetchval(f"WITH {EFF} SELECT count(DISTINCT e.cluster) FROM eff e {join} WHERE e.relevant AND e.published_at > $1 AND e.published_at <= $2 AND ($3::text IS NULL OR e.category=$3) AND $4::text IS NOT DISTINCT FROM $4::text", f, t, category, entity)
         out.append(int(n or 0))
     return out
 
 async def _evidence(category: str | None, entity: str | None, since: dt.datetime, limit: int = 12) -> list[int]:
-    join = "JOIN record_locations rl ON rl.record_id=e.id" if entity else ""
-    rows = await db.fetch(f"WITH {EFF} SELECT DISTINCT ON (e.cluster) e.id FROM eff e {join} WHERE e.relevant AND e.published_at > $1 AND ($2::text IS NULL OR e.category=$2) AND ($3::text IS NULL OR rl.entity_id=$3) ORDER BY e.cluster, e.severity DESC NULLS LAST LIMIT $4", since, category, entity, limit)
+    join = "JOIN record_locations rl ON rl.record_id=e.id AND rl.entity_id=$3" if entity else ""
+    rows = await db.fetch(f"WITH {EFF} SELECT DISTINCT ON (e.cluster) e.id FROM eff e {join} WHERE e.relevant AND e.published_at > $1 AND ($2::text IS NULL OR e.category=$2) AND $3::text IS NOT DISTINCT FROM $3::text ORDER BY e.cluster, e.severity DESC NULLS LAST LIMIT $4", since, category, entity, limit)
     return [r["id"] for r in rows]
 
 async def _upsert_alert(kind: str, severity: str, title: str, condition: str, wf, wt, category, area, metrics: dict, confidence: float, evidence: list[int]) -> None:

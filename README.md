@@ -81,7 +81,13 @@ evaluation gates, model health). A banner is shown whenever synthetic records ar
 
 `python -m civic eval` scores the pipeline on the 240 labelled synthetic posts (category, sentiment and intent
 macro-F1; language accuracy; relevance F1; location recall) overall, per language and for romanised text, and checks
-the PRD 14.1 gates (category >= 0.80, sentiment >= 0.75). See `eval/REPORT.md`. **The gold labels were authored
+the PRD 14.1 gates (category >= 0.80, sentiment >= 0.75). See `eval/REPORT.md`.
+
+First run (6 Nov 2026, 240 posts): category macro-F1 **0.89** (gate PASS), sentiment **0.69** (gate FAIL),
+intent 0.77, language accuracy 0.88, relevance F1 0.91, location recall 0.99. Per language the weak spots are
+exactly the ones the PRD warns about: Gujarati sentiment 0.56 and code-mixed / romanised text (language accuracy
+0.30-0.55, sentiment 0.31-0.32). By the PRD's own rule the release stays a **human-reviewed pilot** until a
+Rajkot-labelled set and prompt/threshold work close that gap. **The gold labels were authored
 together with the synthetic posts, so this validates the contract and the languages, not production accuracy; a
 reviewer-labelled Rajkot set must replace it before any deployment claim.**
 
