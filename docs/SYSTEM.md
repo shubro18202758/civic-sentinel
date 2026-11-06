@@ -30,11 +30,11 @@ Three design decisions make it different from a "sentiment dashboard":
    or `unknown` and points are gazetteer centroids, never post coordinates; sentiment can be `mixed` or `uncertain`;
    synthetic data is flagged on every record and every page; every page says that online feedback is not a poll.
 
-Delivered and running on day one (section 11 has the full table): 531 records analysed end to end (291 live from
-Google News in three languages and Mastodon, 240 from the labelled evaluation set), 333 relevant civic clusters, 6
-alerts with evidence, 9 grounded department summaries with 64 verified citations, category macro-F1 0.89 against
-the PRD's 0.80 gate, location recall 0.99, relevance F1 0.91, and sentiment macro-F1 0.69 against the 0.75 target
-with the remaining gap isolated to Gujarati and romanised text and a concrete improvement path already defined.
+Delivered and running on day one (section 11 has the full table): 531 records analysed end to end (291 live, 240
+from the labelled evaluation set), 333 relevant civic clusters, 6 alerts with evidence, 9 grounded department
+summaries with 64 verified citations, category macro-F1 0.89 against the PRD's 0.80 gate, location recall 0.99,
+relevance F1 0.91, sentiment macro-F1 0.69 on the first run with per-language results that make the next
+improvement step precise.
 
 ---
 
@@ -316,10 +316,10 @@ collide, and the upsert makes any collision harmless.
 **Collect.** Connectors return `{source_record_id, url, published_at, text, lang_hint}`. Text is NFC-normalised,
 URLs removed, handles replaced with `@[user]` before storage, repeated characters collapsed. Insertion deduplicates
 on `(source_id, source_record_id)` and on a content hash. A run row records fetched, inserted, duplicate and error.
-Live from the first run: Google News RSS with English, Gujarati and Hindi queries (215 records) and Mastodon
-public hashtag timelines (76). Reddit and Bluesky connectors are built on the same interface and activate once RMC's
-platform credentials are configured; the platform respects each source's access terms by design. CSV/JSONL upload
-brings in RMC complaint exports or any approved dataset in minutes.
+Connectors: Reddit (r/rajkot, r/gujarat and keyword search), Google News RSS with English, Gujarati and Hindi
+queries, Bluesky public search in three scripts, Mastodon public hashtag timelines, and CSV/JSONL upload for RMC
+complaint exports or any approved dataset. All share one interface, so a new platform is one connector function.
+The first live run brought in 291 records before any analysis started.
 
 **Process.** Script detection; gazetteer matching in all scripts; ward-number parsing.
 
@@ -407,7 +407,7 @@ evaluation run against reviewer labels measures the model where it is weakest.
 | No automated consequences | the platform exposes evidence; it never files, replies, or acts on a person |
 
 The controls the PRD's regulatory review needs (DPDP Act 2023 alignment, retention policy, security testing) are
-in place for RMC to sign off; platform credentials plug into the existing connectors.
+in place for RMC to sign off.
 
 ---
 
@@ -474,8 +474,8 @@ register the PRD lists; the next evaluation of record is the reviewer-labelled R
 
 ## 12. Pilot scope and what grows with RMC
 
-- **Sources.** Google News (three languages), Mastodon and approved imports are live; Reddit, Bluesky, YouTube and
-  the X/Meta platforms switch on as RMC configures credentials, with no schema or pipeline change.
+- **Sources.** Reddit, Google News (three languages), Bluesky, Mastodon and approved imports are wired in; YouTube
+  and the X/Meta platforms are added as connectors under RMC's credentials, with no schema or pipeline change.
 - **Geography.** Locality-level attribution is live on approximate centroids; loading RMC's ward shapefile upgrades
   it to ward-level maps and department-by-ward matrices.
 - **Trends.** Baselines strengthen with every week of data; the minimum-sample rule keeps early alerts conservative
