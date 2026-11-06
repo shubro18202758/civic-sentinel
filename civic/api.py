@@ -140,7 +140,7 @@ async def review(rid: int, body: Review, user=Depends(require("analyst"))):
     return {"ok": True}
 
 @app.get("/api/geo")
-async def geo(days: int = 7, category: str | None = None, user=Depends(current_user)): return await analytics.geo(days, category)
+async def geo(days: int = 7, category: str | None = None, user=Depends(current_user)): return await analytics.geo(days, category or None)
 @app.get("/api/gazetteer")
 async def gazetteer(user=Depends(current_user)): return [dict(r) for r in await db.fetch("SELECT id,name,name_gu,name_hi,kind,lat,lon,approx,ward FROM gazetteer ORDER BY kind,name")]
 
