@@ -179,7 +179,7 @@ async def analyze_pending(limit: int = 200) -> int:
     """Analyse records that have no analysis yet. Returns the number analysed."""
     rows = await db.fetch("""SELECT r.id, r.content_text, r.published_at, r.lang_hint, s.kind AS source_kind FROM records r
                              JOIN sources s ON s.id=r.source_id LEFT JOIN analyses a ON a.record_id=r.id
-                             WHERE a.record_id IS NULL AND r.deleted_at IS NULL ORDER BY r.ingested_at DESC LIMIT $1""", limit)
+                             WHERE a.record_id IS NULL AND r.deleted_at IS NULL ORDER BY random() LIMIT $1""", limit)
     if not rows: return 0
     ver = await versions(); done = 0
     sem = asyncio.Semaphore(config.ANALYZE_CONCURRENCY)
