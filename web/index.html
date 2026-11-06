@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic Sentinel</title>
+<meta name="description" content="Rajkot Municipal Corporation civic sentiment and issue intelligence dashboard (PS000158).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --surface-2:#eef1f5; --border:#dde3ea; --text:#182230; --muted:#5d6b7a;
+  --accent:#1d4ed8; --accent-contrast:#ffffff; --accent-soft:#e3eaff;
+  --pos:#15803d; --neg:#dc2626; --neu:#64748b; --mix:#d97706; --unc:#7c3aed;
+  --ok:#15803d; --warn:#b45309; --danger:#b91c1c;
+  --warn-bg:#fff4d6; --warn-border:#f0c36d; --warn-text:#5b3d00;
+  --err-bg:#fde8e8; --err-text:#8a1c1c;
+  --shadow:0 1px 2px rgba(16,24,40,.06);
+  --radius:10px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141a; --surface:#161c24; --surface-2:#1d2530; --border:#2a3441; --text:#e6ebf1; --muted:#97a3b1;
+    --accent:#6b9bff; --accent-contrast:#0b1120; --accent-soft:#1b2a4a;
+    --pos:#3ccc73; --neg:#f06a6a; --neu:#8d9bab; --mix:#f2a93b; --unc:#b094ff;
+    --ok:#3ccc73; --warn:#f2a93b; --danger:#f06a6a;
+    --warn-bg:#3a2d10; --warn-border:#8a6a1f; --warn-text:#f5dca0;
+    --err-bg:#3b1a1a; --err-text:#f3b0b0;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161c24; --surface-2:#1d2530; --border:#2a3441; --text:#e6ebf1; --muted:#97a3b1;
+  --accent:#6b9bff; --accent-contrast:#0b1120; --accent-soft:#1b2a4a;
+  --pos:#3ccc73; --neg:#f06a6a; --neu:#8d9bab; --mix:#f2a93b; --unc:#b094ff;
+  --ok:#3ccc73; --warn:#f2a93b; --danger:#f06a6a;
+  --warn-bg:#3a2d10; --warn-border:#8a6a1f; --warn-text:#f5dca0;
+  --err-bg:#3b1a1a; --err-text:#f3b0b0;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:hidden}
+a{color:var(--accent)}
+h1,h2,h3,h4{margin:0 0 .5rem;font-weight:600;line-height:1.25}
+h1{font-size:1.5rem} h2{font-size:1.2rem} h3{font-size:1rem} h4{font-size:.9rem}
+p{margin:.3rem 0}
+.muted{color:var(--muted)} .small{font-size:.8rem} .nowrap{white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;min-width:0;max-width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+textarea{width:100%;resize:vertical}
+label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:var(--muted)}
+label>input,label>select,label>textarea{color:var(--text);font-size:.9rem}
+.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.45rem .8rem;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-primary{background:var(--accent);color:var(--accent-contrast);border-color:var(--accent)}
+.btn-primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-sm{padding:.25rem .55rem;font-size:.8rem}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.login{width:100%;max-width:420px;display:flex;flex-direction:column;gap:.75rem}
+.login .hint{font-size:.78rem;color:var(--muted);margin-top:.5rem}
+.err{background:var(--err-bg);color:var(--err-text);padding:.5rem .7rem;border-radius:8px;font-size:.85rem}
+.err:empty{display:none}
+.header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.05rem}
+.brand .sub{font-weight:500;color:var(--muted);font-size:.8rem;margin-left:.5rem}
+.header-right{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.header-right label{flex-direction:row;align-items:center;gap:.4rem}
+.user{font-size:.8rem;color:var(--muted)}
+.nav{display:flex;gap:.25rem;overflow-x:auto;padding:.5rem 16px;background:var(--surface);border-bottom:1px solid var(--border);scrollbar-width:thin}
+.nav button{border:0;background:transparent;padding:.5rem .8rem;border-radius:8px;cursor:pointer;color:var(--muted);white-space:nowrap;font-weight:500}
+.nav button.active{background:var(--accent-soft);color:var(--accent)}
+.banner{margin:12px 16px 0;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);padding:.6rem .9rem;border-radius:var(--radius);font-size:.85rem}
+main{max-width:1440px;margin:0 auto;padding:16px;width:100%}
+.page{display:none}.page.active{display:block}
+.footer{padding:1rem 16px 2rem;color:var(--muted);font-size:.78rem;text-align:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);margin-bottom:1rem;min-width:0}
+.card .note{font-size:.75rem;color:var(--muted);margin-top:.4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
+.grid>.card{margin-bottom:0}
+.grid .wide{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1rem}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem 1rem;box-shadow:var(--shadow)}
+.kpi .v{font-size:1.6rem;font-weight:700;line-height:1.2}
+.kpi .l{font-size:.8rem;color:var(--muted);font-weight:500}
+.kpi .d{font-size:.72rem;color:var(--muted);margin-top:.25rem}
+.chart-wrap{position:relative;height:240px}
+.chart-wrap.tall{height:300px}
+.table-wrap{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+tr[data-id]{cursor:pointer} tr[data-id]:hover td{background:var(--surface-2)}
+td.text{min-width:240px}
+.badge{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.72rem;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.badge.s-positive{color:var(--pos);border-color:var(--pos)}
+.badge.s-negative{color:var(--neg);border-color:var(--neg)}
+.badge.s-neutral{color:var(--neu);border-color:var(--neu)}
+.badge.s-mixed{color:var(--mix);border-color:var(--mix)}
+.badge.s-uncertain{color:var(--unc);border-color:var(--unc)}
+.badge.sev-critical,.badge.sev-high{background:var(--neg);color:#fff}
+.badge.sev-medium{background:var(--mix);color:#fff}
+.badge.sev-low{background:var(--neu);color:#fff}
+.badge.syn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.bad{color:var(--danger);border-color:var(--danger)}
+.badge.gray{color:var(--muted);border-color:var(--border);background:var(--surface-2)}
+.badge.rs-pending{color:var(--muted);border-color:var(--border)}
+.badge.rs-relevant,.badge.rs-corrected{color:var(--ok);border-color:var(--ok)}
+.badge.rs-needs_verification{color:var(--warn);border-color:var(--warn)}
+.badge.rs-irrelevant,.badge.rs-excluded{color:var(--muted);border-color:var(--muted)}
+.chip,.cite{display:inline-block;background:var(--accent-soft);color:var(--accent);border:0;border-radius:6px;padding:.1rem .45rem;font-size:.75rem;cursor:pointer;margin:.1rem .15rem .1rem 0;font-family:var(--font)}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.row>input{flex:1 1 200px}
+.split{display:grid;grid-template-columns:2fr 1fr;gap:1rem}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;align-items:end}
+.filters .actions{display:flex;gap:.4rem;grid-column:1/-1;flex-wrap:wrap}
+.empty{color:var(--muted);padding:1rem;text-align:center;font-size:.9rem}
+.delta.up{color:var(--neg)} .delta.down{color:var(--pos)}
+.pager{display:flex;gap:.4rem;align-items:center}
+#map{height:460px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2)}
+.caveat{font-size:.78rem;color:var(--muted);margin-top:.5rem}
+.area-list{max-height:420px;overflow:auto}
+.area-item{padding:.45rem .3rem;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;gap:.5rem}
+.area-item:hover{background:var(--surface-2)}
+.drawer-wrap{position:fixed;inset:0;z-index:40}
+.drawer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);border-left:1px solid var(--border);overflow:auto;padding:1rem 16px;box-shadow:-4px 0 20px rgba(0,0,0,.15)}
+.drawer .close{position:sticky;top:0;float:right;z-index:1}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:.25rem .75rem;font-size:.85rem;margin:.5rem 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.fulltext{white-space:pre-wrap;background:var(--surface-2);border-radius:8px;padding:.7rem;font-size:.9rem;overflow-wrap:anywhere}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem;margin:.5rem 0}
+.review{border-top:1px solid var(--border);margin-top:1rem;padding-top:.75rem}
+.list-item{padding:.55rem 0;border-bottom:1px solid var(--border)}
+.list-item:last-child{border-bottom:0}
+.sim{cursor:pointer}.sim:hover{background:var(--surface-2)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:8px;z-index:60;font-size:.85rem;max-width:calc(100% - 32px)}
+.toast.err{background:var(--danger);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;padding:.2rem .6rem;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--neu)}
+.pill.ok .dot{background:var(--ok)} .pill.bad .dot{background:var(--danger)}
+.md h1,.md h2,.md h3{margin-top:1rem}
+.md table{margin:.5rem 0}
+.md pre{background:var(--surface-2);padding:.6rem;border-radius:8px;overflow:auto;font-size:.8rem}
+.md code{background:var(--surface-2);padding:0 .25rem;border-radius:4px;font-size:.85em}
+.md ul,.md ol{padding-left:1.4rem}
+pre.json{background:var(--surface-2);padding:.6rem;border-radius:8px;overflow:auto;font-size:.75rem;max-height:320px}
+.metrics{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.metrics b{color:var(--text)}
+.dept-head{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:flex-start}
+.summary{background:var(--surface-2);border-radius:8px;padding:.7rem;margin:.5rem 0;font-size:.9rem;white-space:pre-wrap}
+.gate{font-weight:600}
+.rule{border-top:1px solid var(--border);padding:.6rem 0}
+.rule textarea{font-family:ui-monospace,monospace;font-size:.78rem}
+.steps{display:flex;gap:.8rem;flex-wrap:wrap}
+.steps label{flex-direction:row;align-items:center;gap:.3rem;color:var(--text)}
+@media (max-width:600px){.kv{grid-template-columns:1fr}.kv dt{margin-top:.3rem}.chart-wrap{height:220px}#map{height:360px}}
+</style>
+</head>
+<body>
+
+<div id="login" class="overlay">
+  <form class="card login" id="loginForm" autocomplete="on">
+    <div>
+      <h1>Civic Sentinel</h1>
+      <p class="muted small">Rajkot Municipal Corporation · civic sentiment and issue intelligence · PS000158</p>
+    </div>
+    <label>Username <input name="username" required autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+    <div id="loginErr" class="err"></div>
+    <p class="hint">Demo accounts: <b>admin</b> / admin123 (system admin) · <b>analyst</b> / analyst123 · <b>dept_roads</b> / dept123 (department user) · <b>viewer</b> / viewer123</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="header">
+    <div class="brand">Civic Sentinel <span class="sub">RMC · PS000158</span></div>
+    <div class="header-right">
+      <label>Window
+        <select id="days">
+          <option value="1">1 day</option>
+          <option value="7" selected>7 days</option>
+          <option value="30">30 days</option>
+          <option value="90">90 days</option>
+        </select>
+      </label>
+      <button id="themeBtn" class="btn btn-ghost" title="Toggle light / dark">◐ Theme</button>
+      <span id="userBadge" class="user"></span>
+      <button id="logoutBtn" class="btn btn-ghost">Sign out</button>
+    </div>
+  </header>
+  <nav class="nav" id="nav">
+    <button data-page="overview" class="active">Overview</button>
+    <button data-page="explorer">Issue Explorer</button>
+    <button data-page="geo">Geographic Intelligence</button>
+    <button data-page="departments">Department Analytics</button>
+    <button data-page="alerts">Alerts Center</button>
+    <button data-page="reports">Reports</button>
+    <button data-page="admin">Administration</button>
+  </nav>
+  <div id="banner" class="banner" hidden></div>
+  <main>
+    <section id="page-overview" class="page active"></section>
+    <section id="page-explorer" class="page"></section>
+    <section id="page-geo" class="page"></section>
+    <section id="page-departments" class="page"></section>
+    <section id="page-alerts" class="page"></section>
+    <section id="page-reports" class="page"></section>
+    <section id="page-admin" class="page"></section>
+  </main>
+  <footer class="footer">
+    Online feedback is not a representative poll of Rajkot residents. Figures describe observable public online feedback from configured sources, with model confidence shown per prediction. Every finding links to its source evidence.
+  </footer>
+</div>
+
+<div id="drawerWrap" class="drawer-wrap" hidden>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Record detail"></aside>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const S = {
+  token: null, user: null, days: 7, page: 'overview', charts: {}, map: null, mapLayer: null,
+  overview: null, sources: null,
+  explorer: { page: 1, size: 50, rendered: false },
+  geo: { rendered: false, data: null, sort: 'count' },
+  alerts: { rendered: false, status: 'open' },
+  reports: { rendered: false, period: 'weekly', current: null },
+  admin: { rendered: false },
+};
+
+const SENTIMENTS = ['positive', 'negative', 'neutral', 'mixed', 'uncertain'];
+const INTENTS = ['complaint', 'suggestion', 'appreciation', 'question', 'general', 'other'];
+const LANGS = { gu: 'Gujarati', hi: 'Hindi', en: 'English', mixed: 'Code-mixed', unknown: 'Unknown' };
+const REVIEW = ['pending', 'relevant', 'irrelevant', 'needs_verification', 'corrected', 'excluded'];
+const FALLBACK_CATS = ['roads_infrastructure', 'drainage_sewerage', 'waste_management', 'water_supply', 'traffic_parking', 'street_lighting', 'public_health_sanitation', 'parks_public_spaces', 'other'];
+const PALETTE = ['#2f6fed', '#f28c28', '#2aa15a', '#e04b4b', '#8b5cf6', '#0ea5b7', '#c9a227', '#e0529b', '#7b8794', '#4f8a8b', '#a0522d'];
+const FONT = '"Inter", system-ui, sans-serif';
+
+// ---------- helpers ----------
+const fmt = {
+  esc: s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+  n: x => (x == null || isNaN(Number(x))) ? '–' : Number(x).toLocaleString('en-IN'),
+  pct: (x, d = 0) => (x == null || isNaN(Number(x))) ? '–' : (Number(x) * 100).toFixed(d) + '%',
+  p: x => fmt.pct(x, 0),
+  num: (x, d = 2) => (x == null || isNaN(Number(x))) ? '–' : Number(x).toFixed(d),
+  date: s => { if (!s) return '–'; const d = new Date(s); return isNaN(d) ? String(s) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); },
+  dt: s => { if (!s) return '–'; const d = new Date(s); return isNaN(d) ? String(s) : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); },
+  trunc: (s, n = 140) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; },
+  delta: x => {
+    if (x == null || isNaN(Number(x))) return '<span class="muted">–</span>';
+    const v = Number(x); const cls = v > 0 ? 'up' : v < 0 ? 'down' : ''; const sign = v > 0 ? '▲' : v < 0 ? '▼' : '•';
+    return `<span class="delta ${cls}">${sign} ${Math.abs(v).toFixed(0)}%</span>`;
+  },
+};
+const label = s => (s == null || s === '') ? '–' : String(s).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const sum = arr => (arr || []).reduce((a, b) => a + (Number(b) || 0), 0);
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const errBox = e => `<div class="err">${fmt.esc(e && e.message ? e.message : e)}</div>`;
+const empty = (msg = 'No data in window') => `<div class="empty">${fmt.esc(msg)}</div>`;
+const card = (title, body, note = '', cls = '') => `<div class="card ${cls}"><h3>${fmt.esc(title)}</h3>${body}${note ? `<div class="note">${note}</div>` : ''}</div>`;
+const kpi = (l, v, d) => `<div class="kpi"><div class="l">${fmt.esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+const sentBadge = (s, p) => s ? `<span class="badge s-${fmt.esc(s)}">${label(s)}</span>${p != null ? ` <span class="muted small">${fmt.p(p)}</span>` : ''}` : '<span class="muted">–</span>';
+const sevBadge = s => `<span class="badge sev-${fmt.esc(String(s || 'low').toLowerCase())}">${label(s || 'low')}</span>`;
+const reviewBadge = s => `<span class="badge rs-${fmt.esc(s || 'pending')}">${label(s || 'pending')}</span>`;
+const langBadge = r => `<span class="badge gray">${fmt.esc(LANGS[r.language] || label(r.language))}</span>${r.romanized ? ' <span class="muted small">romanized</span>' : ''}`;
+const pill = (ok, text) => `<span class="pill ${ok ? 'ok' : 'bad'}"><span class="dot"></span>${fmt.esc(text)}</span>`;
+const areaOf = r => {
+  const l = (r.locations || [])[0];
+  if (!l) return '<span class="muted">–</span>';
+  return `${fmt.esc(l.name || l.mention)} <span class="muted small">${fmt.esc(l.method || r.location_method || '')}</span>`;
+};
+const catOptions = () => {
+  const set = new Set(FALLBACK_CATS);
+  ((S.overview && S.overview.categories) || []).forEach(c => c && c.category && set.add(c.category));
+  return Array.from(set);
+};
+const opts = (list, labeller = label, selected = '') => list.map(v => `<option value="${fmt.esc(v)}" ${v === selected ? 'selected' : ''}>${fmt.esc(labeller(v))}</option>`).join('');
+
+let toastTimer = null;
+function toast(msg, kind = '') {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+
+function role() { return (S.user && S.user.role) || 'viewer'; }
+function can(what) {
+  const r = role();
+  if (what === 'admin') return r === 'admin';
+  if (what === 'review') return ['analyst', 'municipal_admin', 'admin'].includes(r);
+  if (what === 'edit') return r !== 'viewer';
+  return false;
+}
+function applyRoles(root = document) {
+  $$('[data-role]', root).forEach(el => { el.hidden = !can(el.dataset.role); });
+}
+
+// ---------- api ----------
+async function api(path, o = {}) {
+  const headers = Object.assign({}, o.headers || {});
+  if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
+  let body = o.body;
+  if (body != null && !(body instanceof FormData)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
+  let res;
+  try { res = await fetch(path, { method: o.method || 'GET', headers, body }); }
+  catch (e) { throw new Error('Network error: ' + e.message); }
+  if (res.status === 401) { logout('Session expired. Please sign in again.'); throw new Error('Not signed in'); }
+  if (o.raw) { if (!res.ok) throw new Error('HTTP ' + res.status); return res; }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { detail: text }; }
+  if (!res.ok) {
+    let msg = (data && (data.detail || data.error || data.message)) || res.statusText || ('HTTP ' + res.status);
+    if (typeof msg !== 'string') msg = JSON.stringify(msg);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ---------- charts ----------
+function chart(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  if (S.charts[id]) { try { S.charts[id].destroy(); } catch (e) { /* ignore */ } delete S.charts[id]; }
+  Chart.defaults.color = cssVar('--muted');
+  Chart.defaults.borderColor = cssVar('--border');
+  Chart.defaults.font.family = FONT;
+  cfg.options = cfg.options || {};
+  cfg.options.maintainAspectRatio = false;
+  cfg.options.responsive = true;
+  S.charts[id] = new Chart(el, cfg);
+}
+const sentColors = () => ({ positive: cssVar('--pos'), negative: cssVar('--neg'), neutral: cssVar('--neu'), mixed: cssVar('--mix'), uncertain: cssVar('--unc') });
+
+// ---------- auth ----------
+function showLogin(msg) {
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#loginErr').textContent = msg || '';
+}
+function logout(msg) {
+  S.token = null; S.user = null;
+  try { localStorage.removeItem('cs_token'); localStorage.removeItem('cs_user'); } catch (e) { /* ignore */ }
+  showLogin(msg);
+}
+async function login(ev) {
+  ev.preventDefault();
+  const f = ev.target; $('#loginErr').textContent = '';
+  const btn = $('button', f); btn.disabled = true;
+  try {
+    const d = await api('/api/auth/login', { method: 'POST', body: { username: f.username.value.trim(), password: f.password.value } });
+    S.token = d.token; S.user = d.user || { username: f.username.value.trim(), role: 'viewer' };
+    try { localStorage.setItem('cs_token', S.token); localStorage.setItem('cs_user', JSON.stringify(S.user)); } catch (e) { /* ignore */ }
+    f.password.value = '';
+    enterApp();
+  } catch (e) { $('#loginErr').textContent = e.message; }
+  finally { btn.disabled = false; }
+}
+function enterApp() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#userBadge').textContent = `${S.user.username} · ${label(S.user.role)}${S.user.department ? ' · ' + S.user.department : ''}`;
+  applyRoles(document);
+  Object.values(S).forEach(v => { if (v && typeof v === 'object' && 'rendered' in v) v.rendered = false; });
+  showPage('overview');
+}
+
+// ---------- navigation ----------
+const LOADERS = { overview: loadOverview, explorer: loadExplorer, geo: loadGeo, departments: loadDepartments, alerts: loadAlerts, reports: loadReports, admin: loadAdmin };
+function showPage(name) {
+  S.page = name;
+  $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+  window.scrollTo({ top: 0 });
+  reload();
+}
+function reload() {
+  const fn = LOADERS[S.page];
+  if (fn) fn().catch(e => { toast(e.message, 'err'); });
+  if (S.page !== 'overview' && !S.overview) {
+    api(`/api/overview?days=${S.days}`).then(d => { S.overview = d; updateBanner(d); }).catch(() => { /* ignore */ });
+  }
+}
+function updateBanner(d) {
+  const n = d && d.totals ? Number(d.totals.synthetic || 0) : 0;
+  const b = $('#banner');
+  if (n > 0) { b.textContent = `Demonstration data: ${fmt.n(n)} synthetic records are included and labelled synthetic; figures are not RMC statistics.`; b.hidden = false; }
+  else b.hidden = true;
+}
+
+// ---------- theme ----------
+function currentTheme() {
+  const a = document.documentElement.getAttribute('data-theme');
+  if (a) return a;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function toggleTheme() {
+  const t = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('cs_theme', t); } catch (e) { /* ignore */ }
+  reload();
+}
+
+// ================= OVERVIEW =================
+async function loadOverview() {
+  const root = $('#page-overview');
+  root.innerHTML = '<p class="muted">Loading overview…</p>';
+  let d;
+  try { d = await api(`/api/overview?days=${S.days}`); } catch (e) { root.innerHTML = errBox(e); return; }
+  S.overview = d; updateBanner(d);
+  const t = d.totals || {}, sent = d.sentiment || {}, intent = d.intent || {}, langs = d.languages || {};
+  const sTotal = sum(Object.values(sent)), iTotal = sum(Object.values(intent)), lTotal = sum(Object.values(langs));
+  const days = (d.window && d.window.days) || S.days;
+  const win = `last ${days} day${days == 1 ? '' : 's'}`;
+  const range = d.window && d.window.from ? `${fmt.date(d.window.from)} – ${fmt.date(d.window.to)}` : win;
+  const cats = d.categories || [], depts = d.departments || [], series = d.series || [], emerging = d.emerging || [];
+
+  root.innerHTML = `
+    <div class="row between" style="margin-bottom:.6rem">
+      <h2>Citywide overview <span class="muted small">${fmt.esc(range)}</span></h2>
+      <div id="ovHealth" class="row"></div>
+    </div>
+    <div class="kpis">
+      ${kpi('Records analyzed', fmt.n(t.analyzed), `of ${fmt.n(t.records)} ingested · ${win}`)}
+      ${kpi('Relevant civic records', fmt.n(t.relevant), `of ${fmt.n(t.analyzed)} analyzed · ${win}`)}
+      ${kpi('Negative share', fmt.pct(sTotal ? (sent.negative || 0) / sTotal : null), `of ${fmt.n(sTotal)} sentiment-labelled · ${win}`)}
+      ${kpi('Needs verification', fmt.n(t.needs_review), `of ${fmt.n(t.relevant)} relevant · ${win}`)}
+      ${kpi('Located share', fmt.pct(t.relevant ? (t.located || 0) / t.relevant : null), `${fmt.n(t.located)} of ${fmt.n(t.relevant)} relevant · ${win}`)}
+    </div>
+    <div class="grid">
+      ${card('Issue volume over time', '<div class="chart-wrap"><canvas id="ov_series"></canvas></div>', `Daily counts of relevant records · ${win}`, 'wide')}
+      ${card('Sentiment', '<div class="chart-wrap"><canvas id="ov_sent"></canvas></div>', `n = ${fmt.n(sTotal)} · ${win}`)}
+      ${card('Intent', '<div class="chart-wrap"><canvas id="ov_intent"></canvas></div>', `n = ${fmt.n(iTotal)} · ${win}`)}
+      ${card('Top civic categories', '<div class="chart-wrap tall"><canvas id="ov_cats"></canvas></div>', `Count per category with negative share · ${win}`)}
+      ${card('Language distribution', '<div class="chart-wrap"><canvas id="ov_lang"></canvas></div>', `n = ${fmt.n(lTotal)} · ${win}`)}
+      ${card('Department-wise distribution', depts.length ? `<div class="table-wrap"><table><thead><tr><th>Department</th><th>Records</th><th>Previous</th><th>Change</th><th>Negative share</th></tr></thead><tbody>
+        ${depts.map(x => `<tr><td>${fmt.esc(x.department)}</td><td>${fmt.n(x.count)}</td><td>${fmt.n(x.prev_count)}</td><td>${fmt.delta(x.delta_pct)}</td><td>${fmt.pct(x.negative_share)}</td></tr>`).join('')}
+        </tbody></table></div>` : empty(), `Change vs the previous ${win.replace('last ', '')} · ${win}`, 'wide')}
+      ${card('Emerging issue alerts', emerging.length ? emerging.map(e => `<div class="list-item"><div class="row between"><div>${sevBadge(e.severity)} <b>${fmt.esc(e.title)}</b></div><button class="btn btn-sm" data-goto="alerts">Open in Alerts</button></div>
+        <div class="muted small">${label(e.category)}${e.area ? ' · ' + fmt.esc(e.area) : ''} · z = ${fmt.num(e.zscore, 1)} · n = ${fmt.n(e.n)} · ${fmt.dt(e.created_at)}</div></div>`).join('') : empty('No emerging issues in window'), 'Open alerts ranked by transparent indicators (volume z-score and sample size)', 'wide')}
+    </div>
+    ${d.data_note ? `<p class="muted small">${fmt.esc(d.data_note)}</p>` : ''}`;
+
+  const sc = sentColors();
+  chart('ov_series', { type: 'line', data: { labels: series.map(s => fmt.date(s.date)), datasets: [
+    { label: 'Total', data: series.map(s => s.total), borderColor: PALETTE[0], backgroundColor: PALETTE[0], tension: .3 },
+    { label: 'Negative', data: series.map(s => s.negative), borderColor: sc.negative, backgroundColor: sc.negative, tension: .3 },
+    { label: 'Complaints', data: series.map(s => s.complaints), borderColor: PALETTE[1], backgroundColor: PALETTE[1], tension: .3 },
+  ] }, options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } } });
+  chart('ov_sent', { type: 'doughnut', data: { labels: SENTIMENTS.map(label), datasets: [{ data: SENTIMENTS.map(k => sent[k] || 0), backgroundColor: SENTIMENTS.map(k => sc[k]) }] }, options: { plugins: { legend: { position: 'right' } } } });
+  chart('ov_intent', { type: 'bar', data: { labels: INTENTS.map(label), datasets: [{ label: 'Records', data: INTENTS.map(k => intent[k] || 0), backgroundColor: PALETTE[0] }] }, options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } } });
+  chart('ov_cats', { type: 'bar', data: { labels: cats.map(c => label(c.category)), datasets: [{ label: 'Records', data: cats.map(c => c.count), backgroundColor: cats.map((c, i) => PALETTE[i % PALETTE.length]) }] },
+    options: { indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: ctx => 'negative share ' + fmt.pct(cats[ctx.dataIndex].negative_share) } } } } });
+  const lkeys = Object.keys(LANGS);
+  chart('ov_lang', { type: 'doughnut', data: { labels: lkeys.map(k => LANGS[k]), datasets: [{ data: lkeys.map(k => langs[k] || 0), backgroundColor: PALETTE }] }, options: { plugins: { legend: { position: 'right' } } } });
+  $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => showPage(b.dataset.goto)));
+  renderHealth('#ovHealth');
+}
+
+async function renderHealth(sel) {
+  const el = $(sel); if (!el) return;
+  try {
+    const h = await api('/api/health');
+    const m = h.models || {};
+    const dec = m.decider || {}, gen = m.generator || {}, emb = m.embeddings || {};
+    el.innerHTML = `${pill(!!dec.ready, 'Decider ' + (dec.ready ? (Array.isArray(dec.tiers) ? dec.tiers.join('/') : (dec.model || 'ready')) : 'down'))}
+      ${pill(!!gen.ready, 'Generator ' + (gen.ready ? (gen.model || 'ready') : 'down'))}
+      ${pill(!!emb.ready, 'Embeddings ' + (emb.ready ? 'ready' : 'down'))}
+      <span class="pill">Last ingest ${fmt.esc(fmt.dt(h.last_ingest))}</span>
+      <span class="pill">Pending ${fmt.n(h.pending_analysis)}</span>`;
+  } catch (e) { el.innerHTML = `<span class="pill bad"><span class="dot"></span>health unavailable</span>`; }
+}
+
+// ================= EXPLORER =================
+function explorerSkeleton() {
+  $('#page-explorer').innerHTML = `
+    <div class="card">
+      <h3>Issue Explorer <span class="muted small">searchable source records with classification details</span></h3>
+      <div class="filters">
+        <label>Search <input id="f_q" placeholder="Text search…"></label>
+        <label>Category <select id="f_category"><option value="">All</option>${opts(catOptions())}</select></label>
+        <label>Sentiment <select id="f_sentiment"><option value="">All</option>${opts(SENTIMENTS)}</select></label>
+        <label>Intent <select id="f_intent"><option value="">All</option>${opts(INTENTS)}</select></label>
+        <label>Language <select id="f_language"><option value="">All</option>${opts(Object.keys(LANGS), k => LANGS[k])}</select></label>
+        <label>Source <select id="f_source"><option value="">All</option></select></label>
+        <label>Area <input id="f_area" placeholder="Locality / ward / road"></label>
+        <label>Review status <select id="f_review_status"><option value="">All</option>${opts(REVIEW)}</select></label>
+        <label>Relevance <select id="f_relevant"><option value="">Any</option><option value="true">Relevant only</option><option value="false">Not relevant</option></select></label>
+        <div class="actions">
+          <button class="btn btn-primary" id="f_apply">Apply filters</button>
+          <button class="btn" id="f_reset">Reset</button>
+          <button class="btn" id="f_export" data-role="review">Export CSV</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row between">
+        <div id="exMeta" class="muted small"></div>
+        <div class="pager"><button class="btn btn-sm" id="exPrev">‹ Prev</button><span id="exPage" class="small"></span><button class="btn btn-sm" id="exNext">Next ›</button></div>
+      </div>
+      <div class="table-wrap"><table id="exTable">
+        <thead><tr><th>Published</th><th>Source</th><th>Language</th><th>Category</th><th>Intent</th><th>Sentiment</th><th>Area</th><th>Review</th><th>Content</th></tr></thead>
+        <tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Semantic search <span class="muted small">meaning-based retrieval across languages</span></h3>
+      <div class="row"><input id="ssQ" placeholder="Describe the issue in Gujarati, Hindi or English…"><button class="btn btn-primary" id="ssBtn">Search</button></div>
+      <div id="ssResults"></div>
+    </div>`;
+  const root = $('#page-explorer');
+  applyRoles(root);
+  $('#f_apply').addEventListener('click', () => { S.explorer.page = 1; fetchRecords(); });
+  $('#f_q').addEventListener('keydown', e => { if (e.key === 'Enter') { S.explorer.page = 1; fetchRecords(); } });
+  $('#f_reset').addEventListener('click', () => { $$('.filters input, .filters select', root).forEach(el => { el.value = ''; }); S.explorer.page = 1; fetchRecords(); });
+  $('#f_export').addEventListener('click', exportCsv);
+  $('#exPrev').addEventListener('click', () => { if (S.explorer.page > 1) { S.explorer.page--; fetchRecords(); } });
+  $('#exNext').addEventListener('click', () => { S.explorer.page++; fetchRecords(); });
+  $('#exTable tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openRecord(tr.dataset.id); });
+  $('#ssBtn').addEventListener('click', semanticSearch);
+  $('#ssQ').addEventListener('keydown', e => { if (e.key === 'Enter') semanticSearch(); });
+}
+async function fillSourceOptions() {
+  try {
+    if (!S.sources) S.sources = await api('/api/sources');
+    const sel = $('#f_source'); if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All</option>' + (S.sources || []).map(s => `<option value="${fmt.esc(s.id)}">${fmt.esc(s.name || s.id)}</option>`).join('');
+    sel.value = cur;
+  } catch (e) { /* sources are optional for filtering */ }
+}
+function exFilters() {
+  const g = id => { const el = $(id); return el ? el.value.trim() : ''; };
+  return { q: g('#f_q'), category: g('#f_category'), sentiment: g('#f_sentiment'), intent: g('#f_intent'), language: g('#f_language'), source: g('#f_source'), area: g('#f_area'), review_status: g('#f_review_status'), relevant: g('#f_relevant') };
+}
+function exQuery() {
+  const p = new URLSearchParams();
+  Object.entries(exFilters()).forEach(([k, v]) => { if (v !== '' && v != null) p.set(k, v); });
+  p.set('days', S.days);
+  return p;
+}
+async function loadExplorer() {
+  if (!S.explorer.rendered) { explorerSkeleton(); S.explorer.rendered = true; fillSourceOptions(); }
+  await fetchRecords();
+}
+async function fetchRecords() {
+  const tb = $('#exTable tbody'); const meta = $('#exMeta');
+  tb.innerHTML = `<tr><td colspan="9" class="muted">Loading…</td></tr>`;
+  const p = exQuery(); p.set('page', S.explorer.page); p.set('size', S.explorer.size);
+  let d;
+  try { d = await api('/api/records?' + p.toString()); } catch (e) { tb.innerHTML = `<tr><td colspan="9">${errBox(e)}</td></tr>`; return; }
+  const items = d.items || [];
+  const total = Number(d.total || 0), size = Number(d.size || S.explorer.size), page = Number(d.page || S.explorer.page);
+  const pages = Math.max(1, Math.ceil(total / size));
+  meta.textContent = `${fmt.n(total)} records match · last ${S.days} days · showing ${items.length ? (page - 1) * size + 1 : 0}–${(page - 1) * size + items.length}`;
+  $('#exPage').textContent = `page ${page} of ${pages}`;
+  $('#exPrev').disabled = page <= 1; $('#exNext').disabled = page >= pages;
+  if (!items.length) { tb.innerHTML = `<tr><td colspan="9">${empty()}</td></tr>`; return; }
+  tb.innerHTML = items.map(r => `<tr data-id="${fmt.esc(r.id)}">
+    <td class="nowrap">${fmt.dt(r.published_at)}</td>
+    <td>${fmt.esc(r.source_id)}</td>
+    <td>${langBadge(r)}</td>
+    <td>${label(r.primary_category)}${r.relevant === false ? ' <span class="muted small">(not civic)</span>' : ''}</td>
+    <td>${label(r.intent)} <span class="muted small">${fmt.p(r.intent_p)}</span></td>
+    <td>${sentBadge(r.sentiment, r.sentiment_p)}</td>
+    <td>${areaOf(r)}</td>
+    <td>${reviewBadge(r.review_status)}${r.is_duplicate ? ' <span class="badge gray">dup</span>' : ''}</td>
+    <td class="text">${fmt.esc(fmt.trunc(r.content_text, 140))}${r.synthetic ? ' <span class="badge syn">synthetic</span>' : ''}</td>
+  </tr>`).join('');
+}
+async function exportCsv() {
+  const btn = $('#f_export'); btn.disabled = true;
+  try {
+    const res = await api('/api/export/records.csv?' + exQuery().toString(), { raw: true });
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `civic-records-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Export downloaded (logged in audit)');
+  } catch (e) { toast('Export failed: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+async function semanticSearch() {
+  const q = $('#ssQ').value.trim(); const out = $('#ssResults');
+  if (!q) { out.innerHTML = ''; return; }
+  out.innerHTML = '<p class="muted">Searching…</p>';
+  try {
+    const d = await api(`/api/search?q=${encodeURIComponent(q)}&k=20`);
+    const items = d.items || [];
+    out.innerHTML = items.length ? items.map(r => `<div class="list-item sim" data-rec="${fmt.esc(r.id)}"><div class="row between"><div>${label(r.primary_category)} ${sentBadge(r.sentiment)}</div><span class="muted small">score ${fmt.num(r.score, 3)}</span></div><div>${fmt.esc(fmt.trunc(r.content_text, 220))}</div></div>`).join('') : empty('No similar records');
+  } catch (e) { out.innerHTML = errBox(e); }
+}
+
+// ================= RECORD DRAWER =================
+function closeDrawer() { $('#drawerWrap').hidden = true; }
+async function openRecord(id) {
+  if (!id) return;
+  const wrap = $('#drawerWrap'), dr = $('#drawer');
+  wrap.hidden = false;
+  dr.innerHTML = `<button class="btn btn-sm close" id="drawerClose">✕ Close</button><p class="muted">Loading record…</p>`;
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  let r;
+  try { r = await api(`/api/records/${encodeURIComponent(id)}`); } catch (e) { dr.innerHTML = `<button class="btn btn-sm close" id="drawerClose">✕ Close</button>${errBox(e)}`; $('#drawerClose').addEventListener('click', closeDrawer); return; }
+  renderDrawer(r);
+}
+function kvRows(pairs) { return `<dl class="kv">${pairs.map(([k, v]) => `<dt>${fmt.esc(k)}</dt><dd>${v == null || v === '' ? '<span class="muted">–</span>' : v}</dd>`).join('')}</dl>`; }
+function renderDrawer(r) {
+  const dr = $('#drawer');
+  const cats = (r.categories || []).map(c => `<span class="chip">${label(c.category)} ${fmt.p(c.p)}</span>`).join('') || '<span class="muted">–</span>';
+  const locs = (r.locations || []);
+  const mv = r.model_versions || {};
+  const reviews = r.reviews || [], similar = r.similar || [];
+  dr.innerHTML = `
+    <button class="btn btn-sm close" id="drawerClose">✕ Close</button>
+    <h3>Record <span class="muted small">${fmt.esc(r.id)}</span></h3>
+    <div class="row small">
+      <span class="badge gray">${fmt.esc(r.source_id)}</span>
+      ${r.synthetic ? '<span class="badge syn">synthetic demo</span>' : ''}
+      ${r.is_duplicate ? '<span class="badge gray">duplicate</span>' : ''}
+      ${reviewBadge(r.review_status)}
+      ${r.source_url ? `<a href="${fmt.esc(r.source_url)}" target="_blank" rel="noopener">Open source evidence ↗</a>` : '<span class="muted">no source URL retained</span>'}
+    </div>
+    <div class="fulltext" style="margin-top:.6rem">${fmt.esc(r.content_text)}</div>
+    ${r.summary_en ? `<p><b>Summary (EN):</b> ${fmt.esc(r.summary_en)}</p>` : ''}
+    ${(r.key_phrases || []).length ? `<p>${r.key_phrases.map(k => `<span class="chip">${fmt.esc(k)}</span>`).join('')}</p>` : ''}
+    <h4 style="margin-top:.8rem">Predictions <span class="muted small">(probability per prediction)</span></h4>
+    ${kvRows([
+      ['Language', `${fmt.esc(LANGS[r.language] || label(r.language))} <span class="muted">${fmt.p(r.language_p)}</span> · script ${fmt.esc(r.script || '–')}${r.romanized ? ' · romanized' : ''}`],
+      ['Civic relevance', `${r.relevant == null ? '–' : (r.relevant ? 'relevant' : 'not relevant')} <span class="muted">${fmt.p(r.relevance_p)}</span>`],
+      ['Primary category', label(r.primary_category)],
+      ['All categories', cats],
+      ['Intent', `${label(r.intent)} <span class="muted">${fmt.p(r.intent_p)}</span>`],
+      ['Sentiment', sentBadge(r.sentiment, r.sentiment_p) + (r.sentiment_target ? ` <span class="muted small">target: ${fmt.esc(r.sentiment_target)}</span>` : '')],
+      ['Severity cue', label(r.severity)],
+      ['Location method', label(r.location_method)],
+    ])}
+    <h4>Locations</h4>
+    ${locs.length ? `<div class="table-wrap"><table><thead><tr><th>Mention</th><th>Resolved</th><th>Kind</th><th>Method</th><th>Conf.</th></tr></thead><tbody>
+      ${locs.map(l => `<tr><td>${fmt.esc(l.mention)}</td><td>${fmt.esc(l.name)}</td><td>${fmt.esc(l.kind)}</td><td>${fmt.esc(l.method)}</td><td>${fmt.p(l.confidence)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">No location evidence; not placed on the map.</p>'}
+    <h4 style="margin-top:.8rem">Provenance</h4>
+    ${kvRows([
+      ['Published', fmt.dt(r.published_at)], ['Ingested', fmt.dt(r.ingested_at)], ['Analyzed', fmt.dt(r.analyzed_at)],
+      ['Source record id', fmt.esc(r.source_record_id)], ['Dedupe cluster', fmt.esc(r.dedupe_cluster)],
+      ['Models', `decider ${fmt.esc(mv.decider || '–')} · generator ${fmt.esc(mv.generator || '–')} · embed ${fmt.esc(mv.embed || '–')}`],
+    ])}
+    ${similar.length ? `<h4>Similar records</h4>${similar.map(s => `<div class="list-item sim" data-rec="${fmt.esc(s.id)}"><span class="muted small">${fmt.num(s.score, 3)}</span> ${fmt.esc(fmt.trunc(s.content_text, 160))}</div>`).join('')}` : ''}
+    ${reviews.length ? `<h4 style="margin-top:.8rem">Review history</h4>${reviews.map(v => `<div class="list-item small">${reviewBadge(v.review_status)} <b>${fmt.esc(v.reviewer)}</b> · ${fmt.dt(v.created_at)}${v.changes && Object.keys(v.changes).length ? `<div class="muted">${fmt.esc(JSON.stringify(v.changes))}</div>` : ''}${v.note ? `<div>${fmt.esc(v.note)}</div>` : ''}</div>`).join('')}` : ''}
+    <form id="reviewForm" class="review" data-role="review">
+      <h4>Analyst review <span class="muted small">original evidence is never overwritten</span></h4>
+      <div class="form-grid">
+        <label>Status <select name="review_status">${opts(['relevant', 'irrelevant', 'needs_verification', 'corrected', 'excluded'])}</select></label>
+        <label>Primary category <select name="primary_category"><option value="">(keep)</option>${opts(catOptions())}</select></label>
+        <label>Sentiment <select name="sentiment"><option value="">(keep)</option>${opts(SENTIMENTS)}</select></label>
+        <label>Intent <select name="intent"><option value="">(keep)</option>${opts(INTENTS)}</select></label>
+        <label>Location <select name="location_confirmed"><option value="">(no change)</option><option value="true">Confirm</option><option value="false">Reject</option></select></label>
+      </div>
+      <label>Note <textarea name="note" rows="2" placeholder="Why this correction?"></textarea></label>
+      <div class="row" style="margin-top:.5rem"><button class="btn btn-primary" type="submit">Submit review</button></div>
+    </form>`;
+  applyRoles(dr);
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  const form = $('#reviewForm');
+  if (form) form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = ev.target; const body = { review_status: f.review_status.value, note: f.note.value.trim() };
+    ['primary_category', 'sentiment', 'intent'].forEach(k => { if (f[k].value) body[k] = f[k].value; });
+    if (f.location_confirmed.value) body.location_confirmed = f.location_confirmed.value === 'true';
+    const btn = $('button[type=submit]', f); btn.disabled = true;
+    try {
+      await api(`/api/records/${encodeURIComponent(r.id)}/review`, { method: 'POST', body });
+      toast('Review recorded');
+      openRecord(r.id);
+      if (S.page === 'explorer') fetchRecords();
+    } catch (e) { toast(e.message, 'err'); btn.disabled = false; }
+  });
+}
+
+// ================= GEO =================
+function geoSkeleton() {
+  $('#page-geo').innerHTML = `
+    <div class="split">
+      <div class="card">
+        <div class="row between">
+          <h3>Geographic concentration <span class="muted small">last ${S.days} days</span></h3>
+          <label>Category <select id="geoCat"><option value="">All categories</option>${opts(catOptions())}</select></label>
+        </div>
+        <div id="map"></div>
+        <p class="caveat">Points are approximate locality centroids from the civic gazetteer, never the coordinates of a post. Circle size is record count; colour is negative share. Records without location evidence are not shown.</p>
+      </div>
+      <div>
+        <div class="card" id="geoCoverage"></div>
+        <div class="card">
+          <div class="row between"><h3>Areas</h3><select id="geoSort"><option value="count">Sort by count</option><option value="negative">Sort by negative share</option><option value="name">Sort by name</option></select></div>
+          <div id="geoList" class="area-list"></div>
+        </div>
+      </div>
+    </div>`;
+  $('#geoCat').addEventListener('change', fetchGeo);
+  $('#geoSort').addEventListener('change', () => { S.geo.sort = $('#geoSort').value; renderGeoList(); });
+  $('#geoList').addEventListener('click', e => {
+    const it = e.target.closest('.area-item'); if (!it) return;
+    const a = (S.geo.data && S.geo.data.areas || []).find(x => String(x.entity_id) === it.dataset.id);
+    if (a && a.lat != null && a.lon != null && S.map) { S.map.setView([a.lat, a.lon], 14); const m = S.geo.markers && S.geo.markers[String(a.entity_id)]; if (m) m.openPopup(); }
+  });
+}
+async function loadGeo() {
+  if (!S.geo.rendered) { geoSkeleton(); S.geo.rendered = true; }
+  else $('h3 .muted', $('#page-geo')).textContent = `last ${S.days} days`;
+  if (!S.map) {
+    S.map = L.map('map', { scrollWheelZoom: false }).setView([22.3039, 70.8022], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(S.map);
+  }
+  setTimeout(() => { try { S.map.invalidateSize(); } catch (e) { /* ignore */ } }, 60);
+  await fetchGeo();
+}
+function negColor(share) { const s = Math.max(0, Math.min(1, Number(share) || 0)); return `hsl(${Math.round(120 * (1 - s))},62%,45%)`; }
+async function fetchGeo() {
+  const cat = $('#geoCat').value; const cov = $('#geoCoverage');
+  cov.innerHTML = '<p class="muted">Loading…</p>';
+  let d;
+  try { d = await api(`/api/geo?days=${S.days}&category=${encodeURIComponent(cat)}`); } catch (e) { cov.innerHTML = errBox(e); return; }
+  S.geo.data = d;
+  const c = d.coverage || {};
+  const totalRel = (Number(c.located) || 0) + (Number(c.unlocated) || 0);
+  cov.innerHTML = `<h3>Location coverage</h3><div class="kpi" style="box-shadow:none"><div class="v">${fmt.pct(c.pct != null ? (Number(c.pct) > 1 ? Number(c.pct) / 100 : Number(c.pct)) : (totalRel ? (c.located || 0) / totalRel : null))}</div>
+    <div class="d">${fmt.n(c.located)} of ${fmt.n(totalRel)} relevant records located · last ${S.days} days${cat ? ' · ' + label(cat) : ''}</div></div>
+    <p class="caveat">${fmt.esc(d.note || 'Location is attributed only when the text or metadata supports it; explicit and inferred attributions are counted separately.')}</p>`;
+  if (S.mapLayer) { S.mapLayer.clearLayers(); } else { S.mapLayer = L.layerGroup().addTo(S.map); }
+  S.geo.markers = {};
+  (d.areas || []).forEach(a => {
+    if (a.lat == null || a.lon == null) return;
+    const share = a.count ? (a.negative || 0) / a.count : 0;
+    const radius = Math.min(40, 6 + Math.sqrt(Number(a.count) || 0) * 3);
+    const m = L.circleMarker([a.lat, a.lon], { radius, color: negColor(share), fillColor: negColor(share), fillOpacity: .55, weight: 1 });
+    m.bindPopup(`<b>${fmt.esc(a.name)}</b>${a.name_gu ? ` <span style="opacity:.7">${fmt.esc(a.name_gu)}</span>` : ''}<br><small>${fmt.esc(a.kind || '')}${a.approx ? ' · approximate centroid' : ''}</small><br>
+      ${fmt.n(a.count)} records · ${fmt.n(a.negative)} negative (${fmt.pct(share)})<br>explicit ${fmt.n(a.explicit)} · inferred ${fmt.n(a.inferred)}<br>
+      ${(a.top_categories || []).slice(0, 4).map(t => `${label(t.category)} ${fmt.n(t.count)}`).join(' · ') || ''}`);
+    m.addTo(S.mapLayer); S.geo.markers[String(a.entity_id)] = m;
+  });
+  renderGeoList();
+}
+function renderGeoList() {
+  const el = $('#geoList'); const areas = ((S.geo.data && S.geo.data.areas) || []).slice();
+  const s = S.geo.sort;
+  areas.sort((a, b) => s === 'name' ? String(a.name).localeCompare(String(b.name)) : s === 'negative' ? ((b.count ? b.negative / b.count : 0) - (a.count ? a.negative / a.count : 0)) : (b.count || 0) - (a.count || 0));
+  el.innerHTML = areas.length ? areas.map(a => `<div class="area-item" data-id="${fmt.esc(a.entity_id)}"><div><b>${fmt.esc(a.name)}</b> <span class="muted small">${fmt.esc(a.kind || '')}</span><div class="muted small">${(a.top_categories || []).slice(0, 2).map(t => label(t.category)).join(', ')}</div></div>
+    <div class="nowrap small" style="text-align:right">${fmt.n(a.count)}<br><span style="color:${negColor(a.count ? (a.negative || 0) / a.count : 0)}">${fmt.pct(a.count ? (a.negative || 0) / a.count : null)} neg</span></div></div>`).join('') : empty('No located records in window');
+}
+
+// ================= DEPARTMENTS =================
+async function loadDepartments() {
+  const root = $('#page-departments');
+  root.innerHTML = '<p class="muted">Loading department analytics…</p>';
+  let list;
+  try { list = await api(`/api/departments?days=${S.days}`); } catch (e) { root.innerHTML = errBox(e); return; }
+  if (!Array.isArray(list) || !list.length) { root.innerHTML = card('Department analytics', empty('No department data in window')); return; }
+  root.innerHTML = `<h2>Department analytics <span class="muted small">last ${S.days} days · change vs previous period</span></h2>` + list.map(deptCard).join('');
+  applyRoles(root);
+  $$('[data-regen]', root).forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Generating…';
+    try { await api(`/api/departments/${encodeURIComponent(b.dataset.regen)}/summarize?days=${S.days}`, { method: 'POST' }); toast('Summary regenerated'); loadDepartments(); }
+    catch (e) { toast(e.message, 'err'); b.disabled = false; b.textContent = 'Regenerate summary'; }
+  }));
+}
+function citeText(text) {
+  return fmt.esc(text).replace(/\[rec:([A-Za-z0-9_-]+)\]/g, (m, id) => `<button class="cite" data-rec="${fmt.esc(id)}">rec:${fmt.esc(id)}</button>`);
+}
+function deptCard(d) {
+  const s = d.summary;
+  return `<div class="card">
+    <div class="dept-head">
+      <div><h3>${fmt.esc(d.department)}</h3><div class="muted small">${(d.categories || []).map(label).join(' · ')}</div></div>
+      <div class="metrics"><span>Records <b>${fmt.n(d.count)}</b></span><span>Previous <b>${fmt.n(d.prev_count)}</b></span><span>Change ${fmt.delta(d.delta_pct)}</span><span>Negative share <b>${fmt.pct(d.negative_share)}</b> <span class="muted">(was ${fmt.pct(d.prev_negative_share)})</span></span></div>
+    </div>
+    <div class="grid" style="margin-top:.6rem">
+      <div><h4>Top issues</h4>${(d.top_issues || []).length ? `<div class="table-wrap"><table><tbody>${d.top_issues.map(t => `<tr><td>${label(t.category)}</td><td class="nowrap">${fmt.n(t.count)}</td></tr>`).join('')}</tbody></table></div>` : empty('None')}</div>
+      <div><h4>Areas associated</h4>${(d.areas || []).length ? `<div class="table-wrap"><table><tbody>${d.areas.map(a => `<tr><td>${fmt.esc(a.name)}</td><td class="nowrap">${fmt.n(a.count)}</td></tr>`).join('')}</tbody></table></div>` : empty('No located records')}</div>
+    </div>
+    <h4 style="margin-top:.8rem">Grounded summary ${s && s.insufficient ? '<span class="badge gray">insufficient sample</span>' : ''} ${s && s.model ? `<span class="muted small">${fmt.esc(s.model)} · ${fmt.dt(s.generated_at)}</span>` : ''}</h4>
+    ${s && s.text ? `<div class="summary">${citeText(s.text)}</div>${(s.citations || []).length ? `<div class="small muted">Evidence: ${s.citations.map(id => `<button class="cite" data-rec="${fmt.esc(id)}">rec:${fmt.esc(id)}</button>`).join('')}</div>` : ''}` : empty('No summary generated yet')}
+    <div class="row" style="margin:.4rem 0"><button class="btn btn-sm" data-role="review" data-regen="${fmt.esc(d.department)}">Regenerate summary</button></div>
+    ${(d.priorities || []).length ? `<h4 style="margin-top:.6rem">Suggested investigation priorities</h4>${d.priorities.map((p, i) => `<div class="list-item"><b>${i + 1}. ${fmt.esc(p.title)}</b><div class="small">${fmt.esc(p.reason)}</div><div>${(p.evidence_ids || []).map(id => `<button class="cite" data-rec="${fmt.esc(id)}">rec:${fmt.esc(id)}</button>`).join('')}</div></div>`).join('')}` : ''}
+    ${(d.representative || []).length ? `<h4 style="margin-top:.6rem">Representative records</h4>${d.representative.map(r => `<div class="list-item sim" data-rec="${fmt.esc(r.id)}">${sentBadge(r.sentiment)} <span class="muted small">${fmt.dt(r.published_at)}</span><div>${fmt.esc(fmt.trunc(r.content_text, 200))}</div></div>`).join('')}` : ''}
+  </div>`;
+}
+
+// ================= ALERTS =================
+function alertsSkeleton() {
+  $('#page-alerts').innerHTML = `
+    <div class="card">
+      <div class="row between">
+        <h3>Alerts Center</h3>
+        <label>Status <select id="alStatus">${opts(['open', 'acknowledged', 'resolved', 'dismissed', 'all'], label, S.alerts.status)}</select></label>
+      </div>
+      <div id="alList"></div>
+    </div>
+    <div class="card" id="alRulesCard" data-role="admin"><h3>Alert rules <span class="muted small">thresholds are configurable; every change is audited</span></h3><div id="alRules"></div></div>`;
+  $('#alStatus').addEventListener('change', () => { S.alerts.status = $('#alStatus').value; fetchAlerts(); });
+  $('#alList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-alert-status]'); if (!b) return;
+    const note = window.prompt(`Note for marking alert as ${b.dataset.alertStatus} (optional):`, '');
+    if (note === null) return;
+    try { await api(`/api/alerts/${encodeURIComponent(b.dataset.alertId)}/status`, { method: 'POST', body: { status: b.dataset.alertStatus, note } }); toast('Alert updated'); fetchAlerts(); }
+    catch (err) { toast(err.message, 'err'); }
+  });
+  applyRoles($('#page-alerts'));
+}
+async function loadAlerts() {
+  if (!S.alerts.rendered) { alertsSkeleton(); S.alerts.rendered = true; }
+  await fetchAlerts();
+  if (can('admin')) fetchRules();
+}
+async function fetchAlerts() {
+  const el = $('#alList'); el.innerHTML = '<p class="muted">Loading…</p>';
+  let list;
+  try { list = await api(`/api/alerts?status=${encodeURIComponent(S.alerts.status)}`); } catch (e) { el.innerHTML = errBox(e); return; }
+  if (!Array.isArray(list) || !list.length) { el.innerHTML = empty('No alerts with this status'); return; }
+  el.innerHTML = list.map(a => {
+    const m = a.metrics || {};
+    const actions = can('edit') ? `<div class="row" style="margin-top:.4rem">
+      ${a.status !== 'acknowledged' && a.status !== 'resolved' ? `<button class="btn btn-sm" data-alert-id="${fmt.esc(a.id)}" data-alert-status="acknowledged">Acknowledge</button>` : ''}
+      ${a.status !== 'resolved' ? `<button class="btn btn-sm" data-alert-id="${fmt.esc(a.id)}" data-alert-status="resolved">Resolve</button>` : ''}
+      ${a.status !== 'dismissed' ? `<button class="btn btn-sm" data-alert-id="${fmt.esc(a.id)}" data-alert-status="dismissed">Dismiss</button>` : ''}
+      ${a.status !== 'open' ? `<button class="btn btn-sm" data-alert-id="${fmt.esc(a.id)}" data-alert-status="open">Reopen</button>` : ''}</div>` : '';
+    return `<div class="list-item">
+      <div class="row between"><div>${sevBadge(a.severity)} <b>${fmt.esc(a.title)}</b> <span class="badge gray">${label(a.kind)}</span></div><span class="badge rs-${a.status === 'open' ? 'needs_verification' : a.status === 'resolved' ? 'relevant' : 'pending'}">${label(a.status)}</span></div>
+      <div class="small" style="margin:.25rem 0">${fmt.esc(a.condition)}</div>
+      <div class="metrics"><span>Window <b>${fmt.dt(a.window_from)} → ${fmt.dt(a.window_to)}</b></span>${a.category ? `<span>Category <b>${label(a.category)}</b></span>` : ''}${a.area ? `<span>Area <b>${fmt.esc(a.area)}</b></span>` : ''}${a.department ? `<span>Dept <b>${fmt.esc(a.department)}</b></span>` : ''}</div>
+      <div class="metrics"><span>Observed <b>${fmt.n(m.observed)}</b></span><span>Baseline <b>${fmt.num(m.baseline, 1)}</b></span><span>z <b>${fmt.num(m.zscore, 2)}</b></span><span>n <b>${fmt.n(m.n)}</b></span>${m.negative_share != null ? `<span>Negative share <b>${fmt.pct(m.negative_share)}</b></span>` : ''}<span>Confidence <b>${a.confidence == null ? '–' : (Number(a.confidence) <= 1 ? fmt.pct(a.confidence) : fmt.esc(a.confidence))}</b></span><span class="muted">${fmt.dt(a.created_at)}</span></div>
+      ${(a.evidence_ids || []).length ? `<div class="small" style="margin-top:.3rem">Evidence: ${a.evidence_ids.slice(0, 12).map(id => `<button class="cite" data-rec="${fmt.esc(id)}">rec:${fmt.esc(id)}</button>`).join('')}${a.evidence_ids.length > 12 ? `<span class="muted"> +${a.evidence_ids.length - 12} more</span>` : ''}</div>` : '<div class="small muted">No evidence references attached</div>'}
+      ${(a.notes || []).length ? `<div class="small muted" style="margin-top:.3rem">${a.notes.map(n => fmt.esc(typeof n === 'string' ? n : `${n.actor || n.by || ''} ${n.status ? '(' + n.status + ')' : ''}: ${n.note || ''}`)).join('<br>')}</div>` : ''}
+      ${actions}
+    </div>`;
+  }).join('');
+}
+async function fetchRules() {
+  const el = $('#alRules'); if (!el) return;
+  el.innerHTML = '<p class="muted">Loading…</p>';
+  let rules;
+  try { rules = await api('/api/alert-rules'); } catch (e) { el.innerHTML = errBox(e); return; }
+  if (!Array.isArray(rules) || !rules.length) { el.innerHTML = empty('No rules configured'); return; }
+  el.innerHTML = rules.map(r => `<div class="rule" data-rule="${fmt.esc(r.id)}">
+    <div class="row between"><label style="flex-direction:row;align-items:center;gap:.4rem;color:var(--text)"><input type="checkbox" class="ruleEnabled" ${r.enabled ? 'checked' : ''}> <b>${label(r.kind)}</b> <span class="muted small">${fmt.esc(r.id)}</span></label><button class="btn btn-sm ruleSave">Save</button></div>
+    <div class="small muted">${fmt.esc(r.description || '')}</div>
+    <textarea class="ruleParams" rows="3">${fmt.esc(JSON.stringify(r.params || {}, null, 1))}</textarea>
+  </div>`).join('');
+  $$('.ruleSave', el).forEach(b => b.addEventListener('click', async () => {
+    const box = b.closest('.rule'); let params;
+    try { params = JSON.parse($('.ruleParams', box).value); } catch (e) { toast('Params must be valid JSON', 'err'); return; }
+    try { await api(`/api/alert-rules/${encodeURIComponent(box.dataset.rule)}`, { method: 'PUT', body: { enabled: $('.ruleEnabled', box).checked, params } }); toast('Rule saved'); }
+    catch (e) { toast(e.message, 'err'); }
+  }));
+}
+
+// ================= REPORTS =================
+function reportsSkeleton() {
+  $('#page-reports').innerHTML = `
+    <div class="split">
+      <div>
+        <div class="card">
+          <div class="row between">
+            <h3>Reports</h3>
+            <div class="row">
+              <label>Period <select id="rpPeriod">${opts(['daily', 'weekly', 'monthly'], label, S.reports.period)}</select></label>
+              <button class="btn btn-primary" id="rpGen" data-role="edit">Generate now</button>
+            </div>
+          </div>
+          <div id="rpList"></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div class="row between"><h3 id="rpTitle">Report viewer</h3><button class="btn btn-sm" id="rpDownload" disabled>Download .md</button></div>
+        <div id="rpView" class="md">${empty('Select a report')}</div>
+      </div>
+    </div>`;
+  $('#rpPeriod').addEventListener('change', () => { S.reports.period = $('#rpPeriod').value; fetchReports(); });
+  $('#rpGen').addEventListener('click', async () => {
+    const b = $('#rpGen'); b.disabled = true;
+    try { const r = await api('/api/reports/generate', { method: 'POST', body: { period: S.reports.period } }); toast('Report generated'); await fetchReports(); if (r && r.id) openReport(r.id); }
+    catch (e) { toast(e.message, 'err'); } finally { b.disabled = false; }
+  });
+  $('#rpList').addEventListener('click', e => { const it = e.target.closest('[data-report]'); if (it) openReport(it.dataset.report); });
+  $('#rpDownload').addEventListener('click', () => {
+    const r = S.reports.current; if (!r) return;
+    const blob = new Blob([r.markdown || ''], { type: 'text/markdown' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `civic-report-${r.period}-${String(r.window_to || r.generated_at || '').slice(0, 10)}.md`;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  applyRoles($('#page-reports'));
+}
+async function loadReports() {
+  if (!S.reports.rendered) { reportsSkeleton(); S.reports.rendered = true; }
+  await fetchReports();
+}
+async function fetchReports() {
+  const el = $('#rpList'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const list = await api(`/api/reports?period=${encodeURIComponent(S.reports.period)}`);
+    el.innerHTML = (Array.isArray(list) && list.length) ? list.map(r => `<div class="list-item sim" data-report="${fmt.esc(r.id)}"><b>${label(r.period)}</b> · ${fmt.date(r.window_from)} – ${fmt.date(r.window_to)}<div class="muted small">generated ${fmt.dt(r.generated_at)} · ${fmt.esc(r.id)}</div></div>`).join('') : empty('No reports yet for this period');
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+async function openReport(id) {
+  const v = $('#rpView'); v.innerHTML = '<p class="muted">Loading report…</p>';
+  try {
+    const r = await api(`/api/reports/${encodeURIComponent(id)}`);
+    S.reports.current = r; $('#rpDownload').disabled = false;
+    $('#rpTitle').textContent = `${label(r.period)} report · ${fmt.date(r.window_from)} – ${fmt.date(r.window_to)}`;
+    v.innerHTML = md(r.markdown || '') || empty('Empty report');
+  } catch (e) { v.innerHTML = errBox(e); }
+}
+function md(src) {
+  if (!src) return '';
+  const lines = String(src).replace(/\r/g, '').split('\n');
+  const inline = s => fmt.esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[rec:([A-Za-z0-9_-]+)\]/g, (m, id) => `<button class="cite" data-rec="${id}">rec:${id}</button>`);
+  const table = rows => {
+    const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+    const body = rows.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r));
+    if (!body.length) return '';
+    const head = cells(body[0]);
+    return `<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
+  const out = []; let i = 0;
+  const isBlock = l => /^(#{1,6}\s|```|\s*\||\s*[-*+]\s+|\s*\d+[.)]\s+|\s*>)/.test(l);
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; } i++; out.push(`<pre><code>${fmt.esc(buf.join('\n'))}</code></pre>`); continue; }
+    const h = l.match(/^(#{1,6})\s+(.*)$/); if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*\|/.test(l)) { const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(lines[i]); i++; } out.push(table(rows)); continue; }
+    if (/^\s*[-*+]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*[-*+]\s+/, '')); i++; } out.push(`<ul>${items.map(x => `<li>${inline(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*\d+[.)]\s+/, '')); i++; } out.push(`<ol>${items.map(x => `<li>${inline(x)}</li>`).join('')}</ol>`); continue; }
+    if (/^\s*>/.test(l)) { const q = []; while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, '')); i++; } out.push(`<blockquote class="muted">${inline(q.join(' '))}</blockquote>`); continue; }
+    if (!l.trim()) { i++; continue; }
+    const para = []; while (i < lines.length && lines[i].trim() && !isBlock(lines[i])) { para.push(lines[i]); i++; }
+    out.push(`<p>${inline(para.join(' '))}</p>`);
+  }
+  return out.join('\n');
+}
+
+// ================= ADMIN =================
+function adminSkeleton() {
+  $('#page-admin').innerHTML = `
+    <h2>Administration</h2>
+    <div class="grid">
+      <div class="card wide">
+        <div class="row between"><h3>Data sources</h3><div class="row" data-role="admin"><input type="file" id="csvFile" accept=".csv,text/csv"><button class="btn btn-sm" id="csvUpload">Upload approved CSV</button></div></div>
+        <div id="adSources"></div>
+        <div class="row" style="margin-top:.6rem" data-role="admin">
+          <span class="small muted">Run pipeline:</span>
+          <div class="steps">${['ingest', 'analyze', 'trends', 'alerts', 'summaries'].map(s => `<label><input type="checkbox" class="plStep" value="${s}" checked> ${s}</label>`).join('')}</div>
+          <button class="btn btn-sm btn-primary" id="plRun">Run</button>
+        </div>
+      </div>
+      <div class="card"><h3>Model evaluation</h3><div id="adEval"></div></div>
+      <div class="card"><h3>System health</h3><div id="adHealthStrip" class="row" style="margin-bottom:.5rem"></div><pre class="json" id="adHealth"></pre></div>
+      <div class="card"><h3>Retention</h3><div id="adRetention"></div></div>
+      <div class="card"><h3>Users and roles</h3><div id="adUsers"></div>
+        <form id="userForm" class="form-grid" data-role="admin" style="margin-top:.6rem">
+          <label>Username <input name="username" required></label>
+          <label>Password <input name="password" type="password" required></label>
+          <label>Role <select name="role">${opts(['viewer', 'department_user', 'analyst', 'municipal_admin', 'admin'])}</select></label>
+          <label>Department <input name="department" placeholder="optional"></label>
+          <label>&nbsp;<button class="btn btn-primary" type="submit">Create user</button></label>
+        </form></div>
+      <div class="card wide"><h3>Audit log <span class="muted small">latest 200 entries</span></h3><div id="adAudit"></div></div>
+    </div>`;
+  const root = $('#page-admin');
+  applyRoles(root);
+  $('#csvUpload').addEventListener('click', async () => {
+    const f = $('#csvFile').files[0]; if (!f) { toast('Choose a CSV file first', 'err'); return; }
+    const fd = new FormData(); fd.append('file', f);
+    try { const r = await api('/api/sources/csv/upload', { method: 'POST', body: fd }); toast(`Ingested ${fmt.n(r && r.ingested)} records`); S.sources = null; fetchSources(); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+  $('#plRun').addEventListener('click', async () => {
+    const steps = $$('.plStep', root).filter(c => c.checked).map(c => c.value);
+    try { await api('/api/pipeline/run', { method: 'POST', body: { steps } }); toast('Pipeline started: ' + steps.join(', ')); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+  $('#adSources').addEventListener('click', async e => {
+    const b = e.target.closest('[data-run-source]'); if (!b) return;
+    b.disabled = true;
+    try { await api(`/api/sources/${encodeURIComponent(b.dataset.runSource)}/run`, { method: 'POST' }); toast('Source run started'); setTimeout(() => { S.sources = null; fetchSources(); }, 1500); }
+    catch (err) { toast(err.message, 'err'); b.disabled = false; }
+  });
+  $('#userForm').addEventListener('submit', async ev => {
+    ev.preventDefault(); const f = ev.target;
+    try { await api('/api/admin/users', { method: 'POST', body: { username: f.username.value.trim(), password: f.password.value, role: f.role.value, department: f.department.value.trim() || null } }); toast('User created'); f.reset(); fetchUsers(); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+async function loadAdmin() {
+  if (!S.admin.rendered) { adminSkeleton(); S.admin.rendered = true; }
+  await Promise.allSettled([fetchSources(), fetchEval(), fetchAdminHealth(), fetchRetention(), fetchUsers(), fetchAudit()]);
+}
+async function fetchSources() {
+  const el = $('#adSources'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    S.sources = await api('/api/sources');
+    const list = S.sources || [];
+    el.innerHTML = list.length ? `<div class="table-wrap"><table><thead><tr><th>Source</th><th>Kind</th><th>Enabled</th><th>Last run</th><th>Status</th><th>Last count</th><th>Errors 24h</th><th>Note</th><th></th></tr></thead><tbody>
+      ${list.map(s => `<tr><td><b>${fmt.esc(s.name || s.id)}</b><div class="muted small">${fmt.esc(s.id)}</div></td><td>${fmt.esc(s.kind)}</td><td>${s.enabled ? '<span class="badge ok">on</span>' : '<span class="badge gray">off</span>'}</td><td class="nowrap">${fmt.dt(s.last_run)}</td><td>${s.last_status ? `<span class="badge ${/ok|success/i.test(s.last_status) ? 'ok' : /fail|error/i.test(s.last_status) ? 'bad' : 'gray'}">${fmt.esc(s.last_status)}</span>` : '–'}</td><td>${fmt.n(s.last_count)}</td><td>${fmt.n(s.errors_24h)}</td><td class="small">${fmt.esc(s.note || '')}</td><td>${can('admin') ? `<button class="btn btn-sm" data-run-source="${fmt.esc(s.id)}">Run</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : empty('No sources configured');
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+function f1Row(name, m) {
+  m = m || {};
+  return `<tr><td>${fmt.esc(name)}</td><td>${fmt.num(m.category_macro_f1)}</td><td>${fmt.num(m.sentiment_macro_f1)}</td><td>${fmt.num(m.intent_macro_f1)}</td><td>${fmt.pct(m.language_accuracy)}</td><td>${m.n != null ? fmt.n(m.n) : ''}</td></tr>`;
+}
+async function fetchEval() {
+  const el = $('#adEval'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const e = await api('/api/eval');
+    if (!e || e.available === false) { el.innerHTML = empty('No evaluation report yet; run the labelled evaluation to populate acceptance gates.'); return; }
+    const g = e.gates || {};
+    const gate = (ok, text) => `<span class="badge ${ok ? 'ok' : 'bad'} gate">${ok ? '✓' : '✗'} ${text}</span>`;
+    const by = e.by_language || {};
+    el.innerHTML = `<div class="row" style="margin-bottom:.5rem">${gate(!!g.category_gate_0_80, 'Category macro-F1 ≥ 0.80')} ${gate(!!g.sentiment_gate_0_75, 'Sentiment macro-F1 ≥ 0.75')}</div>
+      <div class="table-wrap"><table><thead><tr><th>Slice</th><th>Category F1</th><th>Sentiment F1</th><th>Intent F1</th><th>Lang acc.</th><th>n</th></tr></thead><tbody>
+      ${f1Row('Overall', Object.assign({ n: e.n }, e.overall || {}))}
+      ${Object.keys(by).map(k => f1Row(LANGS[k] || label(k), by[k])).join('')}
+      </tbody></table></div>
+      <p class="muted small">Generated ${fmt.dt(e.generated_at)} · n = ${fmt.n(e.n)}. ${fmt.esc(e.note || '')}</p>`;
+  } catch (err) { el.innerHTML = errBox(err); }
+}
+async function fetchAdminHealth() {
+  renderHealth('#adHealthStrip');
+  try { const h = await api('/api/health'); $('#adHealth').textContent = JSON.stringify(h, null, 2); }
+  catch (e) { $('#adHealth').textContent = e.message; }
+}
+async function fetchRetention() {
+  const el = $('#adRetention'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const r = await api('/api/admin/retention');
+    el.innerHTML = `<div class="row"><label>Retention (days) <input id="retDays" type="number" min="1" value="${fmt.esc(r.days)}" ${can('admin') ? '' : 'disabled'}></label>${can('admin') ? '<button class="btn btn-sm" id="retSave" style="align-self:flex-end">Save</button>' : ''}</div>
+      <p class="muted small">Last purge ${fmt.dt(r.last_purge)} · purged ${fmt.n(r.purged)} records. Records past their retention expiry are deleted at the record and source level.</p>`;
+    const b = $('#retSave'); if (b) b.addEventListener('click', async () => {
+      try { await api('/api/admin/retention', { method: 'PUT', body: { days: Number($('#retDays').value) } }); toast('Retention updated'); }
+      catch (e) { toast(e.message, 'err'); }
+    });
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+async function fetchUsers() {
+  const el = $('#adUsers'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const list = await api('/api/admin/users');
+    el.innerHTML = (Array.isArray(list) && list.length) ? `<div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Department</th><th>Created</th></tr></thead><tbody>${list.map(u => `<tr><td>${fmt.esc(u.username)}</td><td>${label(u.role)}</td><td>${fmt.esc(u.department || '–')}</td><td class="nowrap">${fmt.dt(u.created_at)}</td></tr>`).join('')}</tbody></table></div>` : empty('No users');
+  } catch (e) { el.innerHTML = `<p class="muted small">${fmt.esc(e.message)}</p>`; }
+}
+async function fetchAudit() {
+  const el = $('#adAudit'); el.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const list = await api('/api/admin/audit?limit=200');
+    el.innerHTML = (Array.isArray(list) && list.length) ? `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead><tbody>${list.map(a => `<tr><td class="nowrap">${fmt.dt(a.ts)}</td><td>${fmt.esc(a.actor)}</td><td>${fmt.esc(a.action)}</td><td>${fmt.esc(a.target)}</td><td class="small">${fmt.esc(typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail || ''))}</td></tr>`).join('')}</tbody></table></div>` : empty('No audit entries');
+  } catch (e) { el.innerHTML = `<p class="muted small">${fmt.esc(e.message)}</p>`; }
+}
+
+// ---------- init ----------
+function init() {
+  try { const t = localStorage.getItem('cs_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) { /* ignore */ }
+  try { S.token = localStorage.getItem('cs_token'); S.user = JSON.parse(localStorage.getItem('cs_user') || 'null'); } catch (e) { S.token = null; S.user = null; }
+  $('#loginForm').addEventListener('submit', login);
+  $('#logoutBtn').addEventListener('click', () => logout(''));
+  $('#themeBtn').addEventListener('click', toggleTheme);
+  $('#days').addEventListener('change', () => { S.days = Number($('#days').value) || 7; S.explorer.page = 1; reload(); });
+  $$('#nav button').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+  $('#drawerBackdrop').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.cite, [data-rec]');
+    if (c && !e.target.closest('tr[data-id]')) { e.preventDefault(); openRecord(c.dataset.rec); }
+  });
+  if (S.token && S.user) enterApp(); else showLogin('');
+}
+document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

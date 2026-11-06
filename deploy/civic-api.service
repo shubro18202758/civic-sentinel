@@ -1,0 +1,17 @@
+[Unit]
+Description=Civic Sentinel API + dashboard (PS000158, RMC) on 127.0.0.1:8900
+After=network.target docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/sandy050405/civic-sentinel
+Environment=PYTHONUNBUFFERED=1
+Environment=CIVIC_ANALYZE_CONCURRENCY=6
+ExecStart=/home/sandy050405/civic-sentinel/.venv/bin/python -m civic serve
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/sandy050405/civic-sentinel/var/api.log
+StandardError=append:/home/sandy050405/civic-sentinel/var/api.log
+
+[Install]
+WantedBy=default.target

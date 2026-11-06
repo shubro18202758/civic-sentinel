@@ -1,0 +1,1456 @@
+[
+ {
+  "id": "rajkot",
+  "name": "Rajkot",
+  "name_gu": "રાજકોટ",
+  "name_hi": "राजकोट",
+  "aliases": [
+   "rajkot city",
+   "rajkot",
+   "rajkot shaher",
+   "rajkot sheher"
+  ],
+  "kind": "city",
+  "lat": 22.3039,
+  "lon": 70.8022,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kalawad-road",
+  "name": "Kalawad Road",
+  "name_gu": "કાલાવડ રોડ",
+  "name_hi": "कालावड रोड",
+  "aliases": [
+   "kalawad rd",
+   "kalavad road",
+   "kalavad rd",
+   "kalawad",
+   "kalavad",
+   "kalawad raod",
+   "kalawar road"
+  ],
+  "kind": "road",
+  "lat": 22.285,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "150-feet-ring-road",
+  "name": "150 Feet Ring Road",
+  "name_gu": "૧૫૦ ફૂટ રિંગ રોડ",
+  "name_hi": "150 फीट रिंग रोड",
+  "aliases": [
+   "150 ft ring road",
+   "150 feet ring rd",
+   "150 ft road",
+   "150 feet road",
+   "ring road 150",
+   "150 ring road",
+   "150 ft rd",
+   "150ft ring road"
+  ],
+  "kind": "road",
+  "lat": 22.29,
+  "lon": 70.755,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "raiya-road",
+  "name": "Raiya Road",
+  "name_gu": "રૈયા રોડ",
+  "name_hi": "रैया रोड",
+  "aliases": [
+   "raiya rd",
+   "raiya",
+   "rayya road",
+   "raiya raod",
+   "raiyya road"
+  ],
+  "kind": "road",
+  "lat": 22.315,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "mavdi",
+  "name": "Mavdi",
+  "name_gu": "માવડી",
+  "name_hi": "मवड़ी",
+  "aliases": [
+   "mavadi",
+   "mawdi",
+   "mavdi area",
+   "mavdi main road",
+   "mavadi road"
+  ],
+  "kind": "locality",
+  "lat": 22.26,
+  "lon": 70.785,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kothariya-road",
+  "name": "Kothariya Road",
+  "name_gu": "કોઠારિયા રોડ",
+  "name_hi": "कोठारिया रोड",
+  "aliases": [
+   "kothariya rd",
+   "kothariya",
+   "kotharia road",
+   "kothariya main road",
+   "kothariya raod"
+  ],
+  "kind": "road",
+  "lat": 22.265,
+  "lon": 70.82,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "gondal-road",
+  "name": "Gondal Road",
+  "name_gu": "ગોંડલ રોડ",
+  "name_hi": "गोंडल रोड",
+  "aliases": [
+   "gondal rd",
+   "gondal",
+   "gondal raod",
+   "gondal highway"
+  ],
+  "kind": "road",
+  "lat": 22.275,
+  "lon": 70.8,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "yagnik-road",
+  "name": "Yagnik Road",
+  "name_gu": "યાજ્ઞિક રોડ",
+  "name_hi": "यागनिक रोड",
+  "aliases": [
+   "yagnik rd",
+   "yagnik",
+   "yajnik road",
+   "yagnic road",
+   "yagnik raod"
+  ],
+  "kind": "road",
+  "lat": 22.299,
+  "lon": 70.79,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "jagnath-plot",
+  "name": "Jagnath Plot",
+  "name_gu": "જાગનાથ પ્લોટ",
+  "name_hi": "जगनाथ प्लॉट",
+  "aliases": [
+   "jagnath",
+   "jagannath plot",
+   "jagnath plot area",
+   "jagnath temple area"
+  ],
+  "kind": "locality",
+  "lat": 22.295,
+  "lon": 70.785,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "race-course",
+  "name": "Race Course",
+  "name_gu": "રેસકોર્સ",
+  "name_hi": "रेस कोर्स",
+  "aliases": [
+   "racecourse",
+   "race course road",
+   "race cource",
+   "rescourse",
+   "racecourse ring road",
+   "race course garden"
+  ],
+  "kind": "landmark",
+  "lat": 22.302,
+  "lon": 70.795,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kisanpara",
+  "name": "Kisanpara",
+  "name_gu": "કિસાનપરા",
+  "name_hi": "किसानपरा",
+  "aliases": [
+   "kisan para",
+   "kishanpara",
+   "kisanpara chowk",
+   "kisanpara area"
+  ],
+  "kind": "locality",
+  "lat": 22.295,
+  "lon": 70.79,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "bhaktinagar",
+  "name": "Bhaktinagar",
+  "name_gu": "ભક્તિનગર",
+  "name_hi": "भक्तिनगर",
+  "aliases": [
+   "bhakti nagar",
+   "bhaktinagar circle",
+   "bhaktinagar station",
+   "bhaktinagar area",
+   "bhaktinagr"
+  ],
+  "kind": "locality",
+  "lat": 22.29,
+  "lon": 70.815,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "sadar-bazaar",
+  "name": "Sadar Bazaar",
+  "name_gu": "સદર બજાર",
+  "name_hi": "सदर बाज़ार",
+  "aliases": [
+   "sadar",
+   "sadar bazar",
+   "sadar market",
+   "sadar bazzar",
+   "sadar area"
+  ],
+  "kind": "locality",
+  "lat": 22.305,
+  "lon": 70.805,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "amin-marg",
+  "name": "Amin Marg",
+  "name_gu": "અમીન માર્ગ",
+  "name_hi": "अमीन मार्ग",
+  "aliases": [
+   "amin marg road",
+   "aminmarg",
+   "amin road",
+   "amin marg area"
+  ],
+  "kind": "road",
+  "lat": 22.29,
+  "lon": 70.78,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "university-road",
+  "name": "University Road",
+  "name_gu": "યુનિવર્સિટી રોડ",
+  "name_hi": "यूनिवर्सिटी रोड",
+  "aliases": [
+   "university rd",
+   "uni road",
+   "univercity road",
+   "university raod",
+   "saurashtra university road"
+  ],
+  "kind": "road",
+  "lat": 22.29,
+  "lon": 70.77,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "nana-mava",
+  "name": "Nana Mava",
+  "name_gu": "નાના માવા",
+  "name_hi": "नाना मवा",
+  "aliases": [
+   "nanamava",
+   "nana mava area",
+   "nanamva",
+   "nana mawa",
+   "nanamava circle"
+  ],
+  "kind": "locality",
+  "lat": 22.27,
+  "lon": 70.76,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "mota-mava",
+  "name": "Mota Mava",
+  "name_gu": "મોટા માવા",
+  "name_hi": "मोटा मवा",
+  "aliases": [
+   "motamava",
+   "mota mava area",
+   "mota mawa",
+   "motamva"
+  ],
+  "kind": "locality",
+  "lat": 22.265,
+  "lon": 70.745,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "madhapar",
+  "name": "Madhapar",
+  "name_gu": "મધાપર",
+  "name_hi": "मधापर",
+  "aliases": [
+   "madhapar chowkdi",
+   "madhapar area",
+   "madhapar village",
+   "madhaper"
+  ],
+  "kind": "locality",
+  "lat": 22.345,
+  "lon": 70.79,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kuvadva-road",
+  "name": "Kuvadva Road",
+  "name_gu": "કુવાડવા રોડ",
+  "name_hi": "कुवाड़वा रोड",
+  "aliases": [
+   "kuvadva rd",
+   "kuvadva",
+   "kuwadva road",
+   "kuvadava road",
+   "kuvadva raod"
+  ],
+  "kind": "road",
+  "lat": 22.33,
+  "lon": 70.83,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "morbi-road",
+  "name": "Morbi Road",
+  "name_gu": "મોરબી રોડ",
+  "name_hi": "मोरबी रोड",
+  "aliases": [
+   "morbi rd",
+   "morvi road",
+   "morbi",
+   "morbi highway",
+   "morbi raod"
+  ],
+  "kind": "road",
+  "lat": 22.335,
+  "lon": 70.81,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "jamnagar-road",
+  "name": "Jamnagar Road",
+  "name_gu": "જામનગર રોડ",
+  "name_hi": "जामनगर रोड",
+  "aliases": [
+   "jamnagar rd",
+   "jamnagar",
+   "jamnagar raod",
+   "jamnagar highway"
+  ],
+  "kind": "road",
+  "lat": 22.33,
+  "lon": 70.785,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "rajkot-railway-station",
+  "name": "Rajkot Railway Station",
+  "name_gu": "રાજકોટ રેલવે સ્ટેશન",
+  "name_hi": "राजकोट रेलवे स्टेशन",
+  "aliases": [
+   "railway station",
+   "rajkot junction",
+   "rajkot station",
+   "rly station",
+   "rajkot jn",
+   "station road"
+  ],
+  "kind": "landmark",
+  "lat": 22.309,
+  "lon": 70.796,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "aji-dam",
+  "name": "Aji Dam",
+  "name_gu": "આજી ડેમ",
+  "name_hi": "आजी डैम",
+  "aliases": [
+   "aaji dam",
+   "aji",
+   "aji dam road",
+   "aji river",
+   "ajee dam"
+  ],
+  "kind": "water_body",
+  "lat": 22.29,
+  "lon": 70.845,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "nyari-dam",
+  "name": "Nyari Dam",
+  "name_gu": "ન્યારી ડેમ",
+  "name_hi": "न्यारी डैम",
+  "aliases": [
+   "nyari",
+   "nayari dam",
+   "nyari dam road",
+   "nyaari dam",
+   "nyari lake"
+  ],
+  "kind": "water_body",
+  "lat": 22.35,
+  "lon": 70.73,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "trikon-baug",
+  "name": "Trikon Baug",
+  "name_gu": "ત્રિકોણ બાગ",
+  "name_hi": "त्रिकोण बाग",
+  "aliases": [
+   "trikon bag",
+   "trikonbaug",
+   "trikon baugh",
+   "trikon baag",
+   "trikon baug market"
+  ],
+  "kind": "landmark",
+  "lat": 22.302,
+  "lon": 70.8,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "lakhajiraj-road",
+  "name": "Lakhajiraj Road",
+  "name_gu": "લાખાજીરાજ રોડ",
+  "name_hi": "लाखाजीराज रोड",
+  "aliases": [
+   "lakhajiraj rd",
+   "lakhajiraj",
+   "lakhaji raj road",
+   "lakhajiraj raod"
+  ],
+  "kind": "road",
+  "lat": 22.303,
+  "lon": 70.801,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "dhebar-road",
+  "name": "Dhebar Road",
+  "name_gu": "ઢેબર રોડ",
+  "name_hi": "ढेबर रोड",
+  "aliases": [
+   "dhebar rd",
+   "dhebar",
+   "dhebar raod",
+   "dhebar road south"
+  ],
+  "kind": "road",
+  "lat": 22.3,
+  "lon": 70.798,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "bedi",
+  "name": "Bedi",
+  "name_gu": "બેડી",
+  "name_hi": "बेडी",
+  "aliases": [
+   "bedi road",
+   "bedi gate",
+   "bedi village",
+   "bedi area",
+   "bedi naka"
+  ],
+  "kind": "locality",
+  "lat": 22.34,
+  "lon": 70.8,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "pradyuman-park",
+  "name": "Pradyuman Park",
+  "name_gu": "પ્રદ્યુમન પાર્ક",
+  "name_hi": "प्रद्युमन पार्क",
+  "aliases": [
+   "pradyuman zoo",
+   "rajkot zoo",
+   "pradhyuman park",
+   "pradyuman zoological park",
+   "lalpari zoo"
+  ],
+  "kind": "landmark",
+  "lat": 22.33,
+  "lon": 70.845,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "atal-sarovar",
+  "name": "Atal Sarovar",
+  "name_gu": "અટલ સરોવર",
+  "name_hi": "अटल सरोवर",
+  "aliases": [
+   "atal lake",
+   "atal sarover",
+   "atal sarovar lake",
+   "atal sarovar garden"
+  ],
+  "kind": "water_body",
+  "lat": 22.315,
+  "lon": 70.745,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "sorathiyawadi",
+  "name": "Sorathiyawadi",
+  "name_gu": "સોરઠિયાવાડી",
+  "name_hi": "सोरठियावाड़ी",
+  "aliases": [
+   "sorathiya wadi",
+   "sorathiyavadi",
+   "sorthiyawadi",
+   "sorathiyawadi circle"
+  ],
+  "kind": "locality",
+  "lat": 22.285,
+  "lon": 70.805,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "rajkot-airport-hirasar",
+  "name": "Rajkot Airport (Hirasar)",
+  "name_gu": "રાજકોટ એરપોર્ટ (હીરાસર)",
+  "name_hi": "राजकोट हवाई अड्डा (हीरासर)",
+  "aliases": [
+   "hirasar airport",
+   "hirasar",
+   "rajkot airport",
+   "rajkot international airport",
+   "new airport"
+  ],
+  "kind": "landmark",
+  "lat": 22.37,
+  "lon": 70.94,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "rajkot-civil-hospital",
+  "name": "Rajkot Civil Hospital",
+  "name_gu": "રાજકોટ સિવિલ હોસ્પિટલ",
+  "name_hi": "राजकोट सिविल अस्पताल",
+  "aliases": [
+   "civil hospital",
+   "civil",
+   "pdu hospital",
+   "pdu civil hospital",
+   "sivil hospital",
+   "civil hospital rajkot"
+  ],
+  "kind": "landmark",
+  "lat": 22.308,
+  "lon": 70.795,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "bhagwatipara",
+  "name": "Bhagwatipara",
+  "name_gu": "ભગવતીપરા",
+  "name_hi": "भगवतीपरा",
+  "aliases": [
+   "bhagwati para",
+   "bhagvatipara",
+   "bhagwatipara area",
+   "bhagvati para"
+  ],
+  "kind": "locality",
+  "lat": 22.29,
+  "lon": 70.81,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "ramnagar",
+  "name": "Ramnagar",
+  "name_gu": "રામનગર",
+  "name_hi": "रामनगर",
+  "aliases": [
+   "ram nagar",
+   "ramnagar area",
+   "ramnagar rajkot"
+  ],
+  "kind": "locality",
+  "lat": 22.3,
+  "lon": 70.785,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "pedak-road",
+  "name": "Pedak Road",
+  "name_gu": "પેડક રોડ",
+  "name_hi": "पेडक रोड",
+  "aliases": [
+   "pedak rd",
+   "pedak",
+   "padak road",
+   "pedak raod"
+  ],
+  "kind": "road",
+  "lat": 22.31,
+  "lon": 70.81,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kalavad-ring-road-junction",
+  "name": "Kalavad Road Ring Road Junction",
+  "name_gu": "કાલાવડ રોડ રિંગ રોડ જંક્શન",
+  "name_hi": "कालावड रोड रिंग रोड जंक्शन",
+  "aliases": [
+   "kalawad ring road junction",
+   "kalavad ring road chowk",
+   "ring road kalawad junction",
+   "kalawad road ring road crossing"
+  ],
+  "kind": "landmark",
+  "lat": 22.288,
+  "lon": 70.756,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "nanamava-main-road",
+  "name": "Nanamava Main Road",
+  "name_gu": "નાનામાવા મેઈન રોડ",
+  "name_hi": "नानामवा मेन रोड",
+  "aliases": [
+   "nana mava main road",
+   "nanamava road",
+   "nana mava road",
+   "nanamava main rd"
+  ],
+  "kind": "road",
+  "lat": 22.275,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "ayodhya-chowk",
+  "name": "Ayodhya Chowk",
+  "name_gu": "અયોધ્યા ચોક",
+  "name_hi": "अयोध्या चौक",
+  "aliases": [
+   "ayodhya chok",
+   "ayodhya circle",
+   "ayodhya chowk rajkot",
+   "ayodhya chowkdi"
+  ],
+  "kind": "landmark",
+  "lat": 22.28,
+  "lon": 70.768,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "kkv-chowk",
+  "name": "KKV Chowk",
+  "name_gu": "કેકેવી ચોક",
+  "name_hi": "केकेवी चौक",
+  "aliases": [
+   "kkv chok",
+   "kkv circle",
+   "k k v chowk",
+   "kkv hall chowk",
+   "kkv"
+  ],
+  "kind": "landmark",
+  "lat": 22.29,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "indira-circle",
+  "name": "Indira Circle",
+  "name_gu": "ઇન્દિરા સર્કલ",
+  "name_hi": "इंदिरा सर्कल",
+  "aliases": [
+   "indira chowk",
+   "indira circle kalawad road",
+   "indira cirlce",
+   "indira circal"
+  ],
+  "kind": "landmark",
+  "lat": 22.295,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "mavdi-chowk",
+  "name": "Mavdi Chowk",
+  "name_gu": "માવડી ચોક",
+  "name_hi": "मवड़ी चौक",
+  "aliases": [
+   "mavdi chok",
+   "mavdi circle",
+   "mavadi chowk",
+   "mavdi chowkdi"
+  ],
+  "kind": "landmark",
+  "lat": 22.27,
+  "lon": 70.78,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "shastri-maidan",
+  "name": "Shastri Maidan",
+  "name_gu": "શાસ્ત્રી મેદાન",
+  "name_hi": "शास्त्री मैदान",
+  "aliases": [
+   "shastri medan",
+   "shastri ground",
+   "shastri maidan rajkot",
+   "sastri maidan"
+  ],
+  "kind": "landmark",
+  "lat": 22.3,
+  "lon": 70.802,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "jubilee-garden",
+  "name": "Jubilee Garden",
+  "name_gu": "જ્યુબિલી ગાર્ડન",
+  "name_hi": "जुबली गार्डन",
+  "aliases": [
+   "jubilee bag",
+   "jubilee baug",
+   "jubli garden",
+   "jubilee garden rajkot",
+   "jubilee"
+  ],
+  "kind": "landmark",
+  "lat": 22.303,
+  "lon": 70.805,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "rajkumar-college",
+  "name": "Rajkumar College",
+  "name_gu": "રાજકુમાર કોલેજ",
+  "name_hi": "राजकुमार कॉलेज",
+  "aliases": [
+   "rajkumar colage",
+   "rkc",
+   "rajkumar college rajkot",
+   "raj kumar college"
+  ],
+  "kind": "landmark",
+  "lat": 22.306,
+  "lon": 70.8,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "saurashtra-university",
+  "name": "Saurashtra University",
+  "name_gu": "સૌરાષ્ટ્ર યુનિવર્સિટી",
+  "name_hi": "सौराष्ट्र विश्वविद्यालय",
+  "aliases": [
+   "saurashtra uni",
+   "saurastra university",
+   "su campus",
+   "saurashtra university campus",
+   "sau uni"
+  ],
+  "kind": "landmark",
+  "lat": 22.283,
+  "lon": 70.758,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "aiims-rajkot",
+  "name": "AIIMS Rajkot (Khanderi)",
+  "name_gu": "એઈમ્સ રાજકોટ (ખંઢેરી)",
+  "name_hi": "एम्स राजकोट (खंडेरी)",
+  "aliases": [
+   "aiims",
+   "aiims khanderi",
+   "khanderi",
+   "aims rajkot",
+   "aiims rajkot"
+  ],
+  "kind": "landmark",
+  "lat": 22.33,
+  "lon": 70.875,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "hospital-chowk",
+  "name": "Hospital Chowk",
+  "name_gu": "હોસ્પિટલ ચોક",
+  "name_hi": "हॉस्पिटल चौक",
+  "aliases": [
+   "hospital chok",
+   "hospital circle",
+   "hospital chowk rajkot",
+   "hospitl chowk"
+  ],
+  "kind": "landmark",
+  "lat": 22.306,
+  "lon": 70.796,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "limda-chowk",
+  "name": "Limda Chowk",
+  "name_gu": "લીમડા ચોક",
+  "name_hi": "लिमड़ा चौक",
+  "aliases": [
+   "limda chok",
+   "limbda chowk",
+   "limda circle",
+   "limda chowk rajkot"
+  ],
+  "kind": "landmark",
+  "lat": 22.3,
+  "lon": 70.803,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "dharmendra-road",
+  "name": "Dharmendra Road",
+  "name_gu": "ધર્મેન્દ્ર રોડ",
+  "name_hi": "धर्मेंद्र रोड",
+  "aliases": [
+   "dharmendra rd",
+   "dharmendra",
+   "dharmendra raod",
+   "dharmendra road market"
+  ],
+  "kind": "road",
+  "lat": 22.301,
+  "lon": 70.802,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "vidyanagar-main-road",
+  "name": "Vidyanagar Main Road",
+  "name_gu": "વિદ્યાનગર મેઈન રોડ",
+  "name_hi": "विद्यानगर मेन रोड",
+  "aliases": [
+   "vidyanagar road",
+   "vidya nagar main road",
+   "vidhyanagar main road",
+   "vidyanagar"
+  ],
+  "kind": "road",
+  "lat": 22.295,
+  "lon": 70.785,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "sanganva-chowk",
+  "name": "Sanganva Chowk",
+  "name_gu": "સાંગણવા ચોક",
+  "name_hi": "सांगणवा चौक",
+  "aliases": [
+   "sanganva chok",
+   "sanganwa chowk",
+   "sanganva circle",
+   "sangnva chowk"
+  ],
+  "kind": "landmark",
+  "lat": 22.296,
+  "lon": 70.803,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "greenland-chowk",
+  "name": "Greenland Chowk",
+  "name_gu": "ગ્રીનલેન્ડ ચોક",
+  "name_hi": "ग्रीनलैंड चौक",
+  "aliases": [
+   "greenland chok",
+   "green land chowk",
+   "greenland circle",
+   "greenland chowkdi"
+  ],
+  "kind": "landmark",
+  "lat": 22.295,
+  "lon": 70.77,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "mahila-college-chowk",
+  "name": "Mahila College Chowk",
+  "name_gu": "મહિલા કોલેજ ચોક",
+  "name_hi": "महिला कॉलेज चौक",
+  "aliases": [
+   "mahila college chok",
+   "mahila college circle",
+   "mahila colage chowk",
+   "mahila college"
+  ],
+  "kind": "landmark",
+  "lat": 22.296,
+  "lon": 70.79,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "raiya-chokdi",
+  "name": "Raiya Chokdi",
+  "name_gu": "રૈયા ચોકડી",
+  "name_hi": "रैया चोकड़ी",
+  "aliases": [
+   "raiya chowkdi",
+   "raiya chokadi",
+   "raiya circle",
+   "raiya chowk"
+  ],
+  "kind": "landmark",
+  "lat": 22.31,
+  "lon": 70.76,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "popatpara",
+  "name": "Popatpara",
+  "name_gu": "પોપટપરા",
+  "name_hi": "पोपटपरा",
+  "aliases": [
+   "popat para",
+   "popatpara area",
+   "popatpara main road",
+   "popatpra"
+  ],
+  "kind": "locality",
+  "lat": 22.308,
+  "lon": 70.808,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "junction-plot",
+  "name": "Junction Plot",
+  "name_gu": "જંક્શન પ્લોટ",
+  "name_hi": "जंक्शन प्लॉट",
+  "aliases": [
+   "junction plot area",
+   "jn plot",
+   "junction plot rajkot",
+   "junctionplot"
+  ],
+  "kind": "locality",
+  "lat": 22.307,
+  "lon": 70.796,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "panchayat-chowk",
+  "name": "Panchayat Chowk",
+  "name_gu": "પંચાયત ચોક",
+  "name_hi": "पंचायत चौक",
+  "aliases": [
+   "panchayat chok",
+   "panchayat circle",
+   "panchayat nagar chowk",
+   "panchyat chowk"
+  ],
+  "kind": "landmark",
+  "lat": 22.299,
+  "lon": 70.794,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "bhomeshwar",
+  "name": "Bhomeshwar",
+  "name_gu": "ભોમેશ્વર",
+  "name_hi": "भोमेश्वर",
+  "aliases": [
+   "bhomeshwar area",
+   "bhomeshvar",
+   "bhomeshwar road",
+   "bhomeswar"
+  ],
+  "kind": "locality",
+  "lat": 22.3,
+  "lon": 70.773,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "gandhigram",
+  "name": "Gandhigram",
+  "name_gu": "ગાંધીગ્રામ",
+  "name_hi": "गांधीग्राम",
+  "aliases": [
+   "gandhi gram",
+   "gandhigram area",
+   "gandhigram rajkot",
+   "gandhi gram road"
+  ],
+  "kind": "locality",
+  "lat": 22.3,
+  "lon": 70.765,
+  "approx": true,
+  "ward": null,
+  "notes": "centroid approximate; confirm against RMC ward map"
+ },
+ {
+  "id": "ward-01",
+  "name": "Ward 1",
+  "name_gu": "વોર્ડ ૧",
+  "name_hi": "वार्ड 1",
+  "aliases": [
+   "ward 1",
+   "ward-1",
+   "ward no 1",
+   "ward no. 1",
+   "w1"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 1,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-02",
+  "name": "Ward 2",
+  "name_gu": "વોર્ડ ૨",
+  "name_hi": "वार्ड 2",
+  "aliases": [
+   "ward 2",
+   "ward-2",
+   "ward no 2",
+   "ward no. 2",
+   "w2"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 2,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-03",
+  "name": "Ward 3",
+  "name_gu": "વોર્ડ ૩",
+  "name_hi": "वार्ड 3",
+  "aliases": [
+   "ward 3",
+   "ward-3",
+   "ward no 3",
+   "ward no. 3",
+   "w3"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 3,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-04",
+  "name": "Ward 4",
+  "name_gu": "વોર્ડ ૪",
+  "name_hi": "वार्ड 4",
+  "aliases": [
+   "ward 4",
+   "ward-4",
+   "ward no 4",
+   "ward no. 4",
+   "w4"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 4,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-05",
+  "name": "Ward 5",
+  "name_gu": "વોર્ડ ૫",
+  "name_hi": "वार्ड 5",
+  "aliases": [
+   "ward 5",
+   "ward-5",
+   "ward no 5",
+   "ward no. 5",
+   "w5"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 5,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-06",
+  "name": "Ward 6",
+  "name_gu": "વોર્ડ ૬",
+  "name_hi": "वार्ड 6",
+  "aliases": [
+   "ward 6",
+   "ward-6",
+   "ward no 6",
+   "ward no. 6",
+   "w6"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 6,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-07",
+  "name": "Ward 7",
+  "name_gu": "વોર્ડ ૭",
+  "name_hi": "वार्ड 7",
+  "aliases": [
+   "ward 7",
+   "ward-7",
+   "ward no 7",
+   "ward no. 7",
+   "w7"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 7,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-08",
+  "name": "Ward 8",
+  "name_gu": "વોર્ડ ૮",
+  "name_hi": "वार्ड 8",
+  "aliases": [
+   "ward 8",
+   "ward-8",
+   "ward no 8",
+   "ward no. 8",
+   "w8"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 8,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-09",
+  "name": "Ward 9",
+  "name_gu": "વોર્ડ ૯",
+  "name_hi": "वार्ड 9",
+  "aliases": [
+   "ward 9",
+   "ward-9",
+   "ward no 9",
+   "ward no. 9",
+   "w9"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 9,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-10",
+  "name": "Ward 10",
+  "name_gu": "વોર્ડ ૧૦",
+  "name_hi": "वार्ड 10",
+  "aliases": [
+   "ward 10",
+   "ward-10",
+   "ward no 10",
+   "ward no. 10",
+   "w10"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 10,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-11",
+  "name": "Ward 11",
+  "name_gu": "વોર્ડ ૧૧",
+  "name_hi": "वार्ड 11",
+  "aliases": [
+   "ward 11",
+   "ward-11",
+   "ward no 11",
+   "ward no. 11",
+   "w11"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 11,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-12",
+  "name": "Ward 12",
+  "name_gu": "વોર્ડ ૧૨",
+  "name_hi": "वार्ड 12",
+  "aliases": [
+   "ward 12",
+   "ward-12",
+   "ward no 12",
+   "ward no. 12",
+   "w12"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 12,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-13",
+  "name": "Ward 13",
+  "name_gu": "વોર્ડ ૧૩",
+  "name_hi": "वार्ड 13",
+  "aliases": [
+   "ward 13",
+   "ward-13",
+   "ward no 13",
+   "ward no. 13",
+   "w13"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 13,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-14",
+  "name": "Ward 14",
+  "name_gu": "વોર્ડ ૧૪",
+  "name_hi": "वार्ड 14",
+  "aliases": [
+   "ward 14",
+   "ward-14",
+   "ward no 14",
+   "ward no. 14",
+   "w14"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 14,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-15",
+  "name": "Ward 15",
+  "name_gu": "વોર્ડ ૧૫",
+  "name_hi": "वार्ड 15",
+  "aliases": [
+   "ward 15",
+   "ward-15",
+   "ward no 15",
+   "ward no. 15",
+   "w15"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 15,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-16",
+  "name": "Ward 16",
+  "name_gu": "વોર્ડ ૧૬",
+  "name_hi": "वार्ड 16",
+  "aliases": [
+   "ward 16",
+   "ward-16",
+   "ward no 16",
+   "ward no. 16",
+   "w16"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 16,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-17",
+  "name": "Ward 17",
+  "name_gu": "વોર્ડ ૧૭",
+  "name_hi": "वार्ड 17",
+  "aliases": [
+   "ward 17",
+   "ward-17",
+   "ward no 17",
+   "ward no. 17",
+   "w17"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 17,
+  "notes": "boundary requires official RMC ward shapefile"
+ },
+ {
+  "id": "ward-18",
+  "name": "Ward 18",
+  "name_gu": "વોર્ડ ૧૮",
+  "name_hi": "वार्ड 18",
+  "aliases": [
+   "ward 18",
+   "ward-18",
+   "ward no 18",
+   "ward no. 18",
+   "w18"
+  ],
+  "kind": "ward",
+  "lat": null,
+  "lon": null,
+  "approx": true,
+  "ward": 18,
+  "notes": "boundary requires official RMC ward shapefile"
+ }
+]
