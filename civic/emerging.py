@@ -20,6 +20,14 @@ log = logging.getLogger("civic.emerging")
 
 PHRASE_STOP = {"rajkot", "rmc", "rajkot municipal corporation", "municipal corporation", "rajkot municipal", "gujarat", "civic", "india",
                "municipal", "corporation", "city", "citizens", "residents", "complaint", "complaints", "news", "rajkot city", "mahanagarpalika"}
+# A phrase made only of these tokens names the institution, not an issue (e.g. "Rajkot municipality", "civic body", "nagar nigam").
+BOILERPLATE_TOKENS = {"rajkot", "rmc", "municipal", "municipality", "corporation", "civic", "body", "nagar", "nigam", "mahanagarpalika", "manpa",
+                      "city", "gujarat", "india", "news", "update", "updates", "complaint", "complaints", "citizens", "residents", "people", "government",
+                      "authority", "authorities", "officials", "official", "department", "administration"}
+
+def is_boilerplate(phrase: str) -> bool:
+    toks = phrase.split()
+    return not toks or phrase in PHRASE_STOP or all(t in BOILERPLATE_TOKENS for t in toks)
 # Cosine scale of pplx-embed-v1 measured on 7 Nov 2026 (civic records): identical syndicated story 0.89-0.90, distinct
 # articles on one event 0.80-0.85, same topic 0.78, unrelated posts of the same category 0.40-0.57.
 NOVELTY_COS = float(config.env("CIVIC_NOVELTY_COS", "0.62"))   # nearest baseline neighbour below this => the record says something new
@@ -96,7 +104,7 @@ async def compute_emerging(window_hours: int | None = None, baseline_days: int |
     agg: dict[str, dict] = {}
     for r in rows:   # merge spelling/case variants of the same phrase
         key = norm_phrase(r["phrase"])
-        if len(key) < 4 or key in PHRASE_STOP or key.isdigit(): continue
+        if len(key) < 4 or key.isdigit() or is_boilerplate(key): continue
         x = agg.setdefault(key, {"obs": 0, "base": 0, "cats": Counter(), "langs": Counter(), "ids": [], "first_seen": None, "label": r["phrase"]})
         x["obs"] += r["obs"] or 0; x["base"] += r["base"] or 0
         for c in r["cats"] or []: x["cats"][c] += 1
@@ -109,7 +117,7 @@ async def compute_emerging(window_hours: int | None = None, baseline_days: int |
         if score < min_score: continue
         cats = [c for c, _ in x["cats"].most_common(3)]
         areas = await _areas_for(x["ids"][:12])
-        made.append({"kind": "phrase_burst", "fingerprint": f"phrase|{key}", "title": x["label"].strip().capitalize(), "score": round(score, 2), "n": x["obs"],
+        made.append({"kind": "phrase_burst", "fingerprint": f"phrase|{key}", "title": (lambda l: l[:1].upper() + l[1:])(x["label"].strip()), "score": round(score, 2), "n": x["obs"],
                      "observed": x["obs"], "expected": round(expected, 2), "categories": cats, "areas": areas, "languages": [l for l, _ in x["langs"].most_common(3)],
                      "evidence_ids": x["ids"][:12], "samples": await _samples(x["ids"][:4]), "first_seen": x["first_seen"], "what_is_new": ""})
     # --- 2. novel clusters ------------------------------------------------------------------------------------
@@ -129,8 +137,8 @@ async def compute_emerging(window_hours: int | None = None, baseline_days: int |
             members = [novel[i] for i in grp]
             if len({m[0]["cluster"] for m in members}) < min_members: continue
             ids = [int(m[0]["id"]) for m in members]; mean_nov = sum(m[1] for m in members) / len(members)
-            phrases = Counter(norm_phrase(p) for m in members for p in (m[0]["key_phrases"] or []) if norm_phrase(p) not in PHRASE_STOP)
-            fallback = (phrases.most_common(1)[0][0] if phrases else (members[0][0]["summary_en"] or members[0][0]["content_text"][:80])).capitalize()
+            phrases = Counter(norm_phrase(p) for m in members for p in (m[0]["key_phrases"] or []) if not is_boilerplate(norm_phrase(p)))
+            fallback = (lambda l: l[:1].upper() + l[1:])(phrases.most_common(1)[0][0] if phrases else (members[0][0]["summary_en"] or members[0][0]["content_text"][:80]))
             texts = [m[0]["summary_en"] or m[0]["content_text"] for m in members]
             title, what_new = await _title_for(texts, fallback)
             cats = [c for c, _ in Counter(m[0]["category"] for m in members).most_common(3)]

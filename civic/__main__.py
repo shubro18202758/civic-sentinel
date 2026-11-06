@@ -1,4 +1,4 @@
-"""CLI: python -m civic <command>. Commands: init | seed | ingest [source] | analyze [n] | reanalyze [stale|all|synthetic|<source>] [n] | alerts | emerging | summaries [days] | report [period] | eval | status | serve"""
+"""CLI: python -m civic <command>. Commands: init | seed | ingest [source] | analyze [n] | reanalyze [stale|rules|all|synthetic|<source>] [n] | alerts | emerging | summaries [days] | report [period] | eval | status | serve"""
 from __future__ import annotations
 import asyncio, json, logging, sys
 from . import analytics, config, db, emerging, ingest, nlp
@@ -22,6 +22,7 @@ async def main(argv: list[str]) -> None:
             if d == 0 or total >= n: break
     elif cmd == "reanalyze":
         scope = argv[1] if len(argv) > 1 else "stale"; n = int(argv[2]) if len(argv) > 2 else 500; total = 0; last = 0
+        if scope == "rules": print("rules re-applied to", await nlp.reapply_rules(n)); await db.close(); return
         while total < n:
             d, last = await nlp.reanalyze(scope, min(n - total, 100), last); total += d; print("re-analysed", total, flush=True)
             if d == 0: break

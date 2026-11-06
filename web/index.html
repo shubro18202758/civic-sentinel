@@ -95,6 +95,8 @@ main{max-width:1440px;margin:0 auto;padding:16px;width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
 .grid>.card{margin-bottom:0}
 .grid .wide{grid-column:1/-1}
+.grid .half{grid-column:span 2}
+@media (max-width:700px){.grid .half{grid-column:1/-1}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1rem}
 .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem 1rem;box-shadow:var(--shadow)}
 .kpi .v{font-size:1.6rem;font-weight:700;line-height:1.2}
@@ -820,8 +822,8 @@ async function loadTrends() {
       ${card('This week vs baseline', base.length ? `<div class="table-wrap"><table><thead><tr><th>Category</th><th>Department</th><th>Last 7 d</th><th>3-week avg</th><th>Change</th><th>Negative share</th><th>Before</th></tr></thead><tbody>
         ${base.map(b => `<tr><td>${label(b.category)}</td><td class="small">${fmt.esc(b.department || '–')}</td><td>${fmt.n(b.current_7d)}</td><td>${fmt.num(b.baseline_weekly_avg, 1)}</td><td>${fmt.delta(b.delta_pct)}</td><td>${fmt.pct(b.negative_share)}</td><td class="muted">${fmt.pct(b.prev_negative_share)}</td></tr>`).join('')}
         </tbody></table></div>` : empty(), 'Baseline = average of the three previous weeks', 'wide')}
-      ${card('Negative share by week', '<div class="chart-wrap"><canvas id="tr_neg"></canvas></div>', `Top ${wkCats.length} categories · share of clusters labelled negative`)}
-      ${card('Complaints by week', '<div class="chart-wrap"><canvas id="tr_compl"></canvas></div>', 'Clusters with intent = complaint')}
+      ${card('Negative share by week', '<div class="chart-wrap"><canvas id="tr_neg"></canvas></div>', `Top ${wkCats.length} categories · share of clusters labelled negative`, 'half')}
+      ${card('Complaints by week', '<div class="chart-wrap"><canvas id="tr_compl"></canvas></div>', 'Clusters with intent = complaint', 'half')}
       ${card('Hour of day', '<div class="chart-wrap"><canvas id="tr_hours"></canvas></div>', 'When citizens post (Asia/Kolkata)')}
       ${card('Day of week', '<div class="chart-wrap"><canvas id="tr_dow"></canvas></div>', 'Monday to Sunday')}
     </div>

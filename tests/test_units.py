@@ -10,6 +10,10 @@ def test_english_share_rule():
     assert nlp.english_share("Ayodhya chowk par roj saanje jam, ek pan traffic police nathi hoto. Kai to karo.") < nlp.CODEMIX_SHARE
     assert nlp.english_share("રાજકોટ મહાનગરપાલિકા") == 0.0
     assert "band" not in nlp.english_vocab() and "nathi" not in nlp.english_vocab()
+    # decider said mixed with little English evidence -> stronger of gu/hi from its own distribution
+    lang, p, share = nlp.refine_language("latin", "mixed", 0.5, "Ayodhya chowk par roj saanje jam, ek pan traffic police nathi hoto.", {"gu": 0.3, "hi": 0.2, "mixed": 0.5})
+    assert lang == "gu" and share is not None
+    assert nlp.refine_language("gujarati", "gu", 0.98, "રાજકોટ", {}) == ("gu", 0.98, None)
 
 def test_parse_feed_reddit_atom_strips_usernames():
     atom = b"""<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><id>t3_abc</id><title>Pothole on Kalavad Road</title>
@@ -39,6 +43,8 @@ def test_burst_score_and_phrase_norm():
     s0, _ = emerging.burst_score(observed=2, baseline_count=14, window_hours=48, baseline_days=14)
     assert s0 == 0.0
     assert emerging.norm_phrase("  The Kalavad Road, potholes! ") == "kalavad road potholes"
+    assert emerging.is_boilerplate("rajkot municipality") and emerging.is_boilerplate("civic body") and emerging.is_boilerplate("nagar nigam")
+    assert not emerging.is_boilerplate("150 feet ring road") and not emerging.is_boilerplate("rajkot water supply")
 
 def test_greedy_clusters_single_linkage():
     a = np.array([1.0, 0.0]); b = np.array([0.95, 0.31]); c = np.array([0.0, 1.0])

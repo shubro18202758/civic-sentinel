@@ -10,7 +10,7 @@ from . import config, db
 from .models_client import decider, generator, embedder, Unavailable, versions
 
 log = logging.getLogger("civic.nlp")
-PROMPT_VERSION = "2026-11-07.2"   # bump when a question, instruction or rule below changes; `reanalyze stale` re-labels older rows
+PROMPT_VERSION = "2026-11-07.3"   # bump when a question, instruction or rule below changes; `reanalyze stale` re-labels older rows
 
 GUJ = re.compile(r"[઀-૿]"); DEV = re.compile(r"[ऀ-ॿ]"); LAT = re.compile(r"[A-Za-z]")
 URL_RE = re.compile(r"https?://\S+|www\.\S+"); MENTION_RE = re.compile(r"(?<!\w)@[\w.]{2,}"); REPEAT_RE = re.compile(r"(.)\1{2,}")
@@ -24,7 +24,7 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 _ENG: set[str] | None = None
-ENG_TOK = re.compile(r"[A-Za-z]{4,}")
+LAT_TOK = re.compile(r"[A-Za-z]+")
 # Romanised Gujarati/Hindi tokens that are also English dictionary words (never count as English evidence)
 ENG_COLLISIONS = {"band", "mast", "thai", "hati", "nathi", "kaam", "karo", "bhai", "haal", "bahu", "chal", "chalu", "jaldi", "raat", "mahina",
                   "divas", "paani", "pani", "gali", "galio", "fine", "mane", "mari", "maru", "tame", "tamara", "amar", "amari", "kare", "hoy", "chhe", "aave"}
@@ -38,13 +38,24 @@ def english_vocab() -> set[str]:
     return _ENG
 
 def english_share(text: str) -> float:
-    """Share of Latin-script tokens (4+ letters) that are English dictionary words. Code-mix evidence for romanised text."""
-    toks = [t.lower() for t in ENG_TOK.findall(text)]
+    """Share of all Latin-script tokens that are English dictionary words of 4+ letters (short tokens such as
+    'ma', 'na', 'che', 'nu' stay in the denominator). Code-mix evidence for romanised text."""
+    toks = [t.lower() for t in LAT_TOK.findall(text)]
     if not toks: return 0.0
     voc = english_vocab()
-    return sum(1 for t in toks if t in voc) / len(toks)
+    return sum(1 for t in toks if len(t) >= 4 and t in voc) / len(toks)
 
-CODEMIX_SHARE = 0.35   # >= this share of English words in a romanised gu/hi post => code-mixed (measured on the labelled set)
+CODEMIX_SHARE = 0.35   # >= this share => code-mixed; a decider 'mixed' with share < 0.25 falls back to gu/hi (measured on the labelled set)
+
+def refine_language(script: str, lang: str, lang_p: float, text: str, dist: dict) -> tuple[str, float, float | None]:
+    """Deterministic post-rule for romanised text. Returns (language, probability, english_share or None)."""
+    if script != "latin" or lang not in ("gu", "hi", "mixed"): return lang, lang_p, None
+    share = english_share(text)
+    if share >= CODEMIX_SHARE: return "mixed", max(lang_p, 0.6), share
+    if lang == "mixed" and share < CODEMIX_SHARE - 0.10:
+        best = max(("gu", "hi"), key=lambda k: float(dist.get(k, 0.0)))
+        return best, float(dist.get(best, 0.5)), share
+    return lang, lang_p, share
 
 def script_of(text: str) -> tuple[str, dict[str, int]]:
     counts = {"gujarati": len(GUJ.findall(text)), "devanagari": len(DEV.findall(text)), "latin": len(LAT.findall(text))}
@@ -154,12 +165,8 @@ async def classify_text(text: str, *, source_kind: str = "social", force_full: b
         if lp > 0.45: lang, lang_p = "mixed", max(lang_p, 0.6)
     if script == "latin" and lang in ("gu", "hi", "mixed"):
         # Romanised text: the decider's language answer is refined by a transparent lexical rule (share of English words).
-        share = english_share(text); out["raw"]["english_share"] = round(share, 3)
-        if share >= CODEMIX_SHARE: lang, lang_p = "mixed", max(lang_p, 0.6)
-        elif lang == "mixed" and share < CODEMIX_SHARE - 0.10:
-            dist = (ans.get("language") or {}).get("distribution") or {}
-            lang = max(("gu", "hi"), key=lambda k: dist.get(k, 0.0)); lang_p = float(dist.get(lang, 0.5))
-        out["romanized"] = True
+        lang, lang_p, share = refine_language(script, lang, lang_p, text, (ans.get("language") or {}).get("distribution") or {})
+        out["raw"]["english_share"] = round(share or 0.0, 3); out["romanized"] = True
     out.update(language=lang, language_p=lang_p, relevance_p=rel_p)
     # 2. labels (full) for anything plausibly civic
     if rel_p >= 0.35 or force_full:
@@ -276,6 +283,30 @@ def review_reasons(a: dict) -> list[str]:
         if a.get("sarcasm") and a.get("sentiment") == "positive": why.append("sarcasm flagged on a positive label")
     a.setdefault("raw", {})["review_reasons"] = why
     return why
+
+async def reapply_rules(limit: int = 2000) -> int:
+    """Cheap re-analysis for changes that touch only the deterministic post-rules: re-derives language for Latin-script
+    rows from the stored decider answers, recomputes the verification queue, and stamps the current prompt version.
+    Model answers are not re-requested (nothing in the questions changed)."""
+    rows = await db.fetch("""SELECT a.record_id, a.script, a.language, a.language_p, a.raw, a.relevance_p, a.relevant, a.categories, a.sentiment, a.sentiment_p, a.model_versions, r.content_text
+                             FROM analyses a JOIN records r ON r.id=a.record_id WHERE r.deleted_at IS NULL AND a.model_versions->>'prompt' IS DISTINCT FROM $1 ORDER BY a.record_id LIMIT $2""", PROMPT_VERSION, limit)
+    n = 0
+    for r in rows:
+        raw = dict(r["raw"] or {}); lang, lang_p = r["language"], r["language_p"]; rom = r["script"] == "latin" and lang in ("gu", "hi", "mixed")
+        screen = (raw.get("screen") or {}).get("language") or {}
+        if r["script"] == "latin" and screen.get("value") in ("gu", "hi", "mixed"):
+            lang, lang_p, share = refine_language("latin", screen["value"], float(screen.get("probability") or 0), normalize(r["content_text"]), screen.get("distribution") or {})
+            raw["english_share"] = round(share or 0.0, 3); rom = True
+        a = {"relevance_p": r["relevance_p"], "relevant": r["relevant"], "categories": r["categories"], "sentiment": r["sentiment"], "sentiment_p": r["sentiment_p"],
+             "language_p": lang_p, "sarcasm": (raw.get("extract") or {}).get("sarcasm"), "raw": raw}
+        status = "needs_verification" if review_reasons(a) else "pending"
+        await db.execute("UPDATE analyses SET language=$2, language_p=$3, romanized=$4, raw=$5, model_versions=$6 WHERE record_id=$1",
+                         r["record_id"], lang, lang_p, rom, raw, dict(r["model_versions"] or {}) | {"prompt": PROMPT_VERSION})
+        await db.execute("""INSERT INTO record_review_state(record_id, review_status) VALUES ($1,$2) ON CONFLICT (record_id) DO UPDATE
+                            SET review_status = CASE WHEN record_review_state.review_status IN ('pending','needs_verification') THEN EXCLUDED.review_status
+                                                     ELSE record_review_state.review_status END""", r["record_id"], status)
+        n += 1
+    return n
 
 async def reanalyze(scope: str = "stale", limit: int = 500, after_id: int = 0) -> tuple[int, int]:
     """Re-run the analysis on existing records: 'stale' (older prompt version), 'synthetic', a source id, or 'all'.

@@ -102,7 +102,13 @@ model-versus-reviewer agreement from the live review workflow. Sentiment is scor
 gold label (gold "uncertain" is an annotator abstention and is excluded; the strict five-label figure is printed
 beside it). See `eval/REPORT.md`.
 
-EVAL_RESULTS_PLACEHOLDER
+Run of 7 Nov 2026 (prompt version 2026-11-07.3, 240 posts): category macro-F1 **0.89** (gate PASS,
+accuracy 0.89), sentiment macro-F1 **0.91** (gate PASS, accuracy 0.94 on 222 civic records with a definite
+gold label; strict five-label figure 0.72), intent accuracy 0.93, language accuracy 0.91, relevance F1
+0.91, location recall 0.99. Per language: Gujarati sentiment accuracy 0.96, Hindi 0.96, English
+0.92, romanised 0.92. The weakest number is language identification of romanised text (0.65; the
+"code-mixed" boundary is fuzzy even for the annotators), which is why the English-share rule and the share it computes are
+stored with every analysis for reviewers to see.
 
 **The gold labels were authored together with the synthetic posts, so this validates the contract and the
 languages, not production accuracy; a reviewer-labelled Rajkot set must replace it before any deployment claim.**

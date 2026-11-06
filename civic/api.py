@@ -30,6 +30,7 @@ async def job_trends():
     em = await _guarded("emerging", emerging.compute_emerging)
     return {"alerts": out, "emerging": em}
 async def _reanalyze_all(scope: str, limit: int) -> int:
+    if scope == "rules": return await nlp.reapply_rules(limit)
     total = 0; last = 0
     while total < limit:
         d, last = await nlp.reanalyze(scope, min(100, limit - total), last); total += d
