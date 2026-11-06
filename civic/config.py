@@ -28,7 +28,7 @@ RETENTION_DAYS_DEFAULT = int(env("CIVIC_RETENTION_DAYS", "180"))
 DECIDER_TIER_SCREEN = env("CIVIC_DECIDER_SCREEN_TIER", "flash")
 DECIDER_TIER_LABEL = env("CIVIC_DECIDER_LABEL_TIER", "full")
 ANALYZE_CONCURRENCY = int(env("CIVIC_ANALYZE_CONCURRENCY", "4"))
-NEAR_DUP_COSINE = float(env("CIVIC_NEAR_DUP_COSINE", "0.92"))
+NEAR_DUP_COSINE = float(env("CIVIC_NEAR_DUP_COSINE", "0.88"))   # pplx-embed-v1: identical syndicated story scores 0.89-0.90, distinct articles on one event <= 0.85
 USER_AGENT = env("CIVIC_USER_AGENT", "CivicSentinel/0.1 (RMC pilot; civic-feedback research; contact: rmc-it)")
 
 CATEGORIES = {

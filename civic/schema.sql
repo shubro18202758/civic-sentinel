@@ -104,3 +104,12 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB NOT NULL)
 CREATE TABLE IF NOT EXISTS evaluations (
   id BIGSERIAL PRIMARY KEY, generated_at TIMESTAMPTZ NOT NULL DEFAULT now(), data JSONB NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS emerging_topics (   -- PRD FR-05: emerging-issue detection (phrase bursts and novel embedding clusters)
+  id BIGSERIAL PRIMARY KEY, fingerprint TEXT UNIQUE, kind TEXT NOT NULL,          -- phrase_burst | novel_cluster
+  title TEXT NOT NULL, score REAL NOT NULL, n INT NOT NULL, observed INT, expected REAL,
+  categories JSONB NOT NULL DEFAULT '[]', areas JSONB NOT NULL DEFAULT '[]', languages JSONB NOT NULL DEFAULT '[]',
+  evidence_ids JSONB NOT NULL DEFAULT '[]', samples JSONB NOT NULL DEFAULT '[]', window_hours INT, baseline_days INT,
+  first_seen TIMESTAMPTZ, status TEXT NOT NULL DEFAULT 'active', computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS emerging_status_idx ON emerging_topics(status, score DESC);

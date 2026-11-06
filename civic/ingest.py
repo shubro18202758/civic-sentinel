@@ -1,7 +1,16 @@
 """Source connectors. Only public, keyless, terms-respecting endpoints; everything else is a CSV/JSONL import.
 
-X/Twitter, Instagram, Facebook and YouTube comments are NOT collected: they require paid or app-reviewed API access
-that RMC must procure. The connector interface is the same, so an approved connector drops in without schema change.
+Connector types (chosen by ``config.type`` of a source row, so new feeds are configuration, not code):
+  rss        any RSS/Atom feed list (Reddit public feeds, newsroom feeds, YouTube channel feeds)
+  gnews      Google News RSS search, one query per language
+  bing-news  Bing News RSS search, one query per language
+  bluesky    Bluesky public AppView search
+  mastodon   Mastodon public hashtag timelines
+  telegram   Telegram public channel previews (t.me/s/<channel>)
+  synthetic  the labelled demonstration set
+  import     CSV / JSONL upload only (no fetch)
+X/Twitter, Instagram, Facebook and YouTube *comments* need paid or app-reviewed API access that RMC must procure;
+a credentialed connector drops in with the same item shape.
 """
 from __future__ import annotations
 import asyncio, csv, datetime as dt, hashlib, html, io, json, logging, re
@@ -12,6 +21,9 @@ from .nlp import normalize
 
 log = logging.getLogger("civic.ingest")
 TAG_RE = re.compile(r"<[^>]+>")
+REDDIT_TRAILER_RE = re.compile(r"submitted by\s+/u/\S+|\[link\]|\[comments\]", re.I)
+WS_RE = re.compile(r"\s+")
+RAJKOT_RE = r"rajkot|રાજકોટ|राजकोट|\bRMC\b|મનપા|મહાનગરપાલિકા|नगर निगम"
 
 def _hash(t: str) -> str: return hashlib.sha256(normalize(t).lower().encode()).hexdigest()[:32]
 def _ts(x: Any) -> dt.datetime | None:
@@ -24,31 +36,61 @@ def _ts(x: Any) -> dt.datetime | None:
         return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
     except ValueError:
         return None
+def _clean(s: str) -> str:
+    return WS_RE.sub(" ", html.unescape(TAG_RE.sub(" ", s or ""))).strip()
 
 DEFAULT_SOURCES = [
-    {"id": "reddit-public", "name": "Reddit public JSON (r/rajkot, r/gujarat, search)", "kind": "social",
-     "config": {"endpoints": ["https://www.reddit.com/r/rajkot/new.json?limit=100",
-                               "https://www.reddit.com/search.json?q=Rajkot%20RMC%20OR%20%22Rajkot%20Municipal%22%20OR%20%22Rajkot%20road%22%20OR%20%22Rajkot%20water%22&sort=new&limit=100&t=month",
-                               "https://www.reddit.com/r/gujarat/search.json?q=Rajkot&restrict_sr=1&sort=new&limit=100&t=month"]},
-     "note": "Public listing endpoints with a descriptive User-Agent; no account, no private data."},
+    {"id": "reddit-public", "name": "Reddit public feeds (r/rajkot, r/gujarat, site search)", "kind": "social",
+     "config": {"type": "rss", "pause_s": 6, "feeds": [
+         {"url": "https://www.reddit.com/r/rajkot/new.rss", "name": "r/rajkot"},
+         {"url": "https://www.reddit.com/search.rss?q=Rajkot%20RMC%20OR%20%22Rajkot%20Municipal%22%20OR%20%22Rajkot%20road%22%20OR%20%22Rajkot%20water%22%20OR%20%22Rajkot%20garbage%22&sort=new&t=month", "name": "site search"},
+         {"url": "https://www.reddit.com/r/gujarat/search.rss?q=Rajkot&restrict_sr=1&sort=new&t=month", "name": "r/gujarat search"}]},
+     "note": "Reddit's public Atom feeds, fetched with a descriptive User-Agent and a pause between calls; no account, no private data; usernames are stripped."},
     {"id": "google-news-rss", "name": "Google News RSS (EN / GU / HI queries)", "kind": "news",
-     "config": {"queries": [("Rajkot Municipal Corporation", "en"), ("Rajkot RMC road OR water OR garbage OR drainage", "en"),
-                            ("રાજકોટ મહાનગરપાલિકા", "gu"), ("રાજકોટ રસ્તા OR પાણી OR કચરો OR ગટર", "gu"), ("राजकोट नगर निगम", "hi")]},
+     "config": {"type": "gnews", "queries": [("Rajkot Municipal Corporation", "en"), ("Rajkot RMC road OR water OR garbage OR drainage", "en"),
+                                             ("રાજકોટ મહાનગરપાલિકા", "gu"), ("રાજકોટ રસ્તા OR પાણી OR કચરો OR ગટર", "gu"), ("राजकोट नगर निगम", "hi")]},
      "note": "Headlines and snippets only (what the feed publishes); each item links to its publisher."},
+    {"id": "bing-news-rss", "name": "Bing News RSS (EN / GU / HI queries)", "kind": "news",
+     "config": {"type": "bing-news", "queries": [("Rajkot Municipal Corporation", "en"), ("Rajkot RMC", "en"), ("Rajkot civic", "en"),
+                                                 ("રાજકોટ મહાનગરપાલિકા", "gu"), ("રાજકોટ મનપા", "gu"), ("राजकोट नगर निगम", "hi")]},
+     "note": "A second news aggregator so that a single feed outage does not blind the news lane; cross-source duplicates are clustered once."},
+    {"id": "local-news-rss", "name": "Rajkot newsroom feeds (TOI Rajkot, Indian Express Rajkot, DeshGujarat, TV9 Gujarati)", "kind": "news",
+     "config": {"type": "rss", "feeds": [
+         {"url": "https://timesofindia.indiatimes.com/rssfeeds/-2128838597.cms", "lang": "en", "name": "Times of India - Rajkot"},
+         {"url": "https://indianexpress.com/section/cities/rajkot/feed/", "lang": "en", "name": "Indian Express - Rajkot"},
+         {"url": "https://deshgujarat.com/feed/", "lang": "en", "name": "DeshGujarat", "must_match": RAJKOT_RE},
+         {"url": "https://tv9gujarati.com/feed", "lang": "gu", "name": "TV9 Gujarati", "must_match": RAJKOT_RE}]},
+     "note": "Publisher RSS feeds; state-wide feeds are filtered to Rajkot items before storage."},
+    {"id": "youtube-rss", "name": "YouTube channel feeds (RMC official, Sandesh, GSTV, Zee 24 Kalak)", "kind": "video",
+     "config": {"type": "rss", "feeds": [
+         {"url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCa_uIV5RyCRFSafRupuGjOA", "name": "Rajkot Municipal Corporation (official)"},
+         {"url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCdSo1hkqcvVeQlfJkmYAUIQ", "lang": "gu", "name": "Sandesh News", "must_match": RAJKOT_RE},
+         {"url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCNOFetVSNSHpJJXg_B3YIjw", "lang": "gu", "name": "GSTV", "must_match": RAJKOT_RE},
+         {"url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCu3YfoNMn5NXk7MJFAHzygQ", "lang": "gu", "name": "Zee 24 Kalak", "must_match": RAJKOT_RE}]},
+     "note": "Video titles and descriptions from the channels' official Atom feeds (keyless). Comment collection needs YouTube Data API credentials."},
+    {"id": "telegram-public", "name": "Telegram public channel previews", "kind": "social",
+     "config": {"type": "telegram", "channels": ["divyabhaskar"], "must_match": RAJKOT_RE},
+     "note": "t.me/s/<channel> public web previews only (no account, no groups); channel list is configuration."},
     {"id": "bluesky-public", "name": "Bluesky public search (AppView)", "kind": "social",
-     "config": {"queries": ["Rajkot", "રાજકોટ", "राजकोट"]}, "note": "public.api.bsky.app searchPosts; no login."},
+     "config": {"type": "bluesky", "queries": ["Rajkot", "રાજકોટ", "राजकोट"]}, "note": "public.api.bsky.app searchPosts; no login."},
     {"id": "mastodon-public", "name": "Mastodon public hashtag timelines", "kind": "social",
-     "config": {"instances": ["https://mastodon.social"], "tags": ["rajkot", "gujarat"]}, "note": "Public timelines only."},
+     "config": {"type": "mastodon", "instances": ["https://mastodon.social"], "tags": ["rajkot", "gujarat"]}, "note": "Public timelines only."},
     {"id": "csv-import", "name": "Approved dataset import (CSV / JSONL upload)", "kind": "forum",
-     "config": {}, "note": "For RMC complaint exports or any dataset shared under an approved arrangement."},
+     "config": {"type": "import"}, "note": "For RMC complaint exports or any dataset shared under an approved arrangement."},
     {"id": "synthetic-demo", "name": "Synthetic demonstration set (labelled)", "kind": "social",
-     "config": {"path": "data/demo_posts.jsonl"}, "note": "240 model-authored posts with gold labels. NOT citizen data; every record is flagged synthetic."},
+     "config": {"type": "synthetic", "path": "data/demo_posts.jsonl"}, "note": "240 model-authored posts with gold labels. NOT citizen data; every record is flagged synthetic."},
 ]
 
 async def ensure_sources() -> None:
+    """Defaults are system-managed: name, note and config follow the code; `enabled` is the operator's."""
     for s in DEFAULT_SOURCES:
-        await db.execute("INSERT INTO sources(id,name,kind,config,note) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, note=EXCLUDED.note",
+        await db.execute("""INSERT INTO sources(id,name,kind,config,note) VALUES ($1,$2,$3,$4,$5)
+                            ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, kind=EXCLUDED.kind, note=EXCLUDED.note, config=EXCLUDED.config""",
                          s["id"], s["name"], s["kind"], s["config"], s["note"])
+
+async def add_source(sid: str, name: str, kind: str, cfg: dict, note: str = "") -> None:
+    await db.execute("""INSERT INTO sources(id,name,kind,config,note) VALUES ($1,$2,$3,$4,$5)
+                        ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, kind=EXCLUDED.kind, config=EXCLUDED.config, note=EXCLUDED.note""", sid, name, kind, cfg, note)
 
 async def insert_items(source_id: str, items: list[dict], *, synthetic: bool = False) -> tuple[int, int]:
     """Insert with stable-id and content-hash deduplication. Returns (inserted, duplicates)."""
@@ -70,38 +112,59 @@ async def insert_items(source_id: str, items: list[dict], *, synthetic: bool = F
 
 # --- connectors ----------------------------------------------------------------------------------------------
 HDR = {"User-Agent": config.USER_AGENT, "Accept": "application/json"}
+FEED_HDR = {"User-Agent": config.USER_AGENT, "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5"}
 
-async def fetch_reddit(cfg: dict) -> list[dict]:
-    out = []
-    async with httpx.AsyncClient(timeout=30, headers=HDR, follow_redirects=True) as c:
-        for url in cfg.get("endpoints", []):
+def parse_feed(content: bytes | str, *, lang: str | None = None, must_match: str | None = None, feed_name: str | None = None) -> list[dict]:
+    """RSS/Atom bytes -> items. Pure, so it is unit-testable offline."""
+    feed = feedparser.parse(content); must = re.compile(must_match, re.I) if must_match else None; out = []
+    for e in feed.entries:
+        title = _clean(e.get("title") or "")
+        body = e.get("summary") or (e.get("content") or [{}])[0].get("value") or e.get("media_description") or ""
+        body = REDDIT_TRAILER_RE.sub(" ", _clean(body))
+        body = WS_RE.sub(" ", body).strip()
+        text = title + ("\n" + body if body and body != title else "")
+        if must and not must.search(text): continue
+        out.append({"source_record_id": e.get("id") or e.get("link"), "url": e.get("link"), "published_at": e.get("published_parsed") or e.get("updated_parsed"),
+                    "text": text[:4000], "lang_hint": lang, "feed": feed_name})
+    return out
+
+async def fetch_rss(cfg: dict) -> list[dict]:
+    out = []; pause = float(cfg.get("pause_s", 0.5))
+    async with httpx.AsyncClient(timeout=30, headers=FEED_HDR, follow_redirects=True) as c:
+        for f in cfg.get("feeds", []):
             try:
-                r = await c.get(url); r.raise_for_status()
-                for ch in r.json().get("data", {}).get("children", []):
-                    d = ch.get("data", {})
-                    text = (d.get("title") or "") + ("\n" + d["selftext"] if d.get("selftext") else "")
-                    out.append({"source_record_id": d.get("name"), "url": "https://www.reddit.com" + d.get("permalink", ""),
-                                "published_at": d.get("created_utc"), "text": text, "lang_hint": None})
+                r = await c.get(f["url"])
+                if r.status_code == 429:   # public rate limit (Reddit): honour Retry-After once, then give up until the next run
+                    await asyncio.sleep(min(60, float(r.headers.get("Retry-After") or 20))); r = await c.get(f["url"])
+                r.raise_for_status()
+                out += parse_feed(r.content, lang=f.get("lang"), must_match=f.get("must_match") or cfg.get("must_match"), feed_name=f.get("name"))
             except Exception as e:  # noqa: BLE001
-                log.warning("reddit %s: %s", url, e)
-            await asyncio.sleep(1.5)
+                log.warning("rss %s: %s", f.get("url"), e)
+            await asyncio.sleep(pause)
     return out
 
 async def fetch_google_news(cfg: dict) -> list[dict]:
     out = []
-    async with httpx.AsyncClient(timeout=30, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True) as c:
+    async with httpx.AsyncClient(timeout=30, headers=FEED_HDR, follow_redirects=True) as c:
         for q, hl in cfg.get("queries", []):
             ceid = {"en": "IN:en", "gu": "IN:gu", "hi": "IN:hi"}[hl]
             url = f"https://news.google.com/rss/search?q={httpx.QueryParams({'q': q})['q']}&hl={hl}&gl=IN&ceid={ceid}"
             try:
-                r = await c.get(url); r.raise_for_status(); feed = feedparser.parse(r.text)
-                for e in feed.entries:
-                    summ = html.unescape(TAG_RE.sub(" ", e.get("summary", "")))
-                    text = (e.get("title") or "") + ("\n" + summ if summ and summ.strip() != (e.get("title") or "").strip() else "")
-                    out.append({"source_record_id": e.get("id") or e.get("link"), "url": e.get("link"),
-                                "published_at": e.get("published_parsed"), "text": text, "lang_hint": hl})
+                r = await c.get(url); r.raise_for_status(); out += parse_feed(r.content, lang=hl, feed_name=f"gnews:{q}")
             except Exception as e:  # noqa: BLE001
                 log.warning("gnews %s: %s", q, e)
+    return out
+
+async def fetch_bing_news(cfg: dict) -> list[dict]:
+    out = []
+    async with httpx.AsyncClient(timeout=30, headers=FEED_HDR, follow_redirects=True) as c:
+        for q, hl in cfg.get("queries", []):
+            try:
+                r = await c.get("https://www.bing.com/news/search", params={"q": q, "format": "rss", "setlang": hl, "cc": "IN"}); r.raise_for_status()
+                out += parse_feed(r.content, lang=hl, feed_name=f"bing:{q}")
+            except Exception as e:  # noqa: BLE001
+                log.warning("bing %s: %s", q, e)
+            await asyncio.sleep(1.0)
     return out
 
 async def fetch_bluesky(cfg: dict) -> list[dict]:
@@ -128,11 +191,40 @@ async def fetch_mastodon(cfg: dict) -> list[dict]:
                 try:
                     r = await c.get(f"{inst}/api/v1/timelines/tag/{tag}", params={"limit": 40}); r.raise_for_status()
                     for s in r.json():
-                        text = html.unescape(TAG_RE.sub(" ", s.get("content", "")))
                         out.append({"source_record_id": s.get("uri") or s.get("id"), "url": s.get("url"), "published_at": s.get("created_at"),
-                                    "text": text, "lang_hint": s.get("language")})
+                                    "text": _clean(s.get("content", "")), "lang_hint": s.get("language")})
                 except Exception as e:  # noqa: BLE001
                     log.warning("mastodon %s/%s: %s", inst, tag, e)
+    return out
+
+TG_POST_RE = re.compile(r'data-post="([^"]+)"(.*?)(?=data-post="|$)', re.S)
+TG_TEXT_RE = re.compile(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', re.S)
+TG_TIME_RE = re.compile(r'<time[^>]*datetime="([^"]+)"')
+
+def parse_telegram(page: str, channel: str, *, must_match: str | None = None) -> list[dict]:
+    must = re.compile(must_match, re.I) if must_match else None; out = []
+    for m in TG_POST_RE.finditer(page):
+        post, chunk = m.group(1), m.group(2)
+        t = TG_TEXT_RE.search(chunk)
+        if not t: continue
+        text = _clean(t.group(1).replace("<br/>", "\n").replace("<br>", "\n"))
+        if must and not must.search(text): continue
+        when = TG_TIME_RE.search(chunk)
+        out.append({"source_record_id": f"tg:{post}", "url": f"https://t.me/{post}", "published_at": when.group(1) if when else None, "text": text[:4000], "lang_hint": None})
+    return out
+
+async def fetch_telegram(cfg: dict) -> list[dict]:
+    out = []
+    async with httpx.AsyncClient(timeout=30, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True) as c:
+        for ch in cfg.get("channels", []):
+            try:
+                r = await c.get(f"https://t.me/s/{ch}"); r.raise_for_status()
+                items = parse_telegram(r.text, ch, must_match=cfg.get("must_match"))
+                if not items and "tgme_widget_message" not in r.text: log.warning("telegram %s: no public preview", ch)
+                out += items
+            except Exception as e:  # noqa: BLE001
+                log.warning("telegram %s: %s", ch, e)
+            await asyncio.sleep(1.0)
     return out
 
 async def load_synthetic(cfg: dict) -> list[dict]:
@@ -158,13 +250,17 @@ def parse_upload(filename: str, data: bytes) -> list[dict]:
                         "published_at": row.get("published_at") or row.get("date"), "text": row.get("text") or row.get("content") or row.get("complaint") or "", "lang_hint": row.get("language")})
     return out
 
-CONNECTORS = {"reddit-public": fetch_reddit, "google-news-rss": fetch_google_news, "bluesky-public": fetch_bluesky,
-              "mastodon-public": fetch_mastodon, "synthetic-demo": load_synthetic}
+CONNECTORS = {"rss": fetch_rss, "gnews": fetch_google_news, "bing-news": fetch_bing_news, "bluesky": fetch_bluesky, "mastodon": fetch_mastodon,
+              "telegram": fetch_telegram, "synthetic": load_synthetic}
+LEGACY_TYPES = {"reddit-public": "rss", "google-news-rss": "gnews", "bluesky-public": "bluesky", "mastodon-public": "mastodon", "synthetic-demo": "synthetic"}
+
+def connector_for(source_id: str, cfg: dict | None):
+    return CONNECTORS.get((cfg or {}).get("type") or LEGACY_TYPES.get(source_id, ""))
 
 async def run_source(source_id: str) -> dict:
     s = await db.fetchrow("SELECT * FROM sources WHERE id=$1", source_id)
     if not s: return {"error": "unknown source"}
-    fn = CONNECTORS.get(source_id)
+    fn = connector_for(source_id, s["config"])
     if fn is None: return {"skipped": "import-only source"}
     run_id = await db.fetchval("INSERT INTO source_runs(source_id) VALUES ($1) RETURNING id", source_id)
     try:
@@ -173,7 +269,7 @@ async def run_source(source_id: str) -> dict:
         if source_id == "synthetic-demo":   # keep the gold labels beside the records, for the evaluation
             for it in items:
                 await db.execute("UPDATE records SET lang_hint=$1 WHERE source_id='synthetic-demo' AND source_record_id=$2", json.dumps(it["gold"]), it["source_record_id"])
-        status = "ok"; err = None
+        status = "ok" if items or source_id in ("csv-import",) else "empty"; err = None
     except Exception as e:  # noqa: BLE001
         items, ins, dup, status, err = [], 0, 0, "error", str(e)[:300]
         log.exception("source %s failed", source_id)
@@ -182,11 +278,11 @@ async def run_source(source_id: str) -> dict:
     return {"source": source_id, "fetched": len(items), "inserted": ins, "duplicates": dup, "status": status, "error": err}
 
 async def run_all(include_synthetic: bool = False) -> list[dict]:
-    rows = await db.fetch("SELECT id FROM sources WHERE enabled")
+    rows = await db.fetch("SELECT id, config FROM sources WHERE enabled ORDER BY id")
     results = []
     for r in rows:
         if r["id"] == "synthetic-demo" and not include_synthetic: continue
-        if r["id"] in CONNECTORS: results.append(await run_source(r["id"]))
+        if connector_for(r["id"], r["config"]): results.append(await run_source(r["id"]))
     return results
 
 async def load_gazetteer() -> int:
@@ -204,4 +300,5 @@ async def purge_expired() -> int:
     """Retention: soft-delete expired records and drop their text, keeping only the audit stub."""
     rows = await db.fetch("UPDATE records SET deleted_at=now(), content_text='[purged: retention]' WHERE retention_expiry < now() AND deleted_at IS NULL RETURNING id")
     for r in rows: await db.execute("DELETE FROM analyses WHERE record_id=$1", r["id"])
+    if rows: await db.set_setting("last_purge", dt.datetime.now(dt.timezone.utc).isoformat())
     return len(rows)

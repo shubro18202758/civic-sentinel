@@ -10,6 +10,7 @@ from . import config, db
 from .models_client import decider, generator, embedder, Unavailable, versions
 
 log = logging.getLogger("civic.nlp")
+PROMPT_VERSION = "2026-11-07.2"   # bump when a question, instruction or rule below changes; `reanalyze stale` re-labels older rows
 
 GUJ = re.compile(r"[઀-૿]"); DEV = re.compile(r"[ऀ-ॿ]"); LAT = re.compile(r"[A-Za-z]")
 URL_RE = re.compile(r"https?://\S+|www\.\S+"); MENTION_RE = re.compile(r"(?<!\w)@[\w.]{2,}"); REPEAT_RE = re.compile(r"(.)\1{2,}")
@@ -21,6 +22,29 @@ def normalize(text: str) -> str:
     t = URL_RE.sub(" ", t); t = MENTION_RE.sub("@[user]", t)      # data minimisation: handles are not retained
     t = REPEAT_RE.sub(r"\1\1", t)
     return re.sub(r"\s+", " ", t).strip()
+
+_ENG: set[str] | None = None
+ENG_TOK = re.compile(r"[A-Za-z]{4,}")
+# Romanised Gujarati/Hindi tokens that are also English dictionary words (never count as English evidence)
+ENG_COLLISIONS = {"band", "mast", "thai", "hati", "nathi", "kaam", "karo", "bhai", "haal", "bahu", "chal", "chalu", "jaldi", "raat", "mahina",
+                  "divas", "paani", "pani", "gali", "galio", "fine", "mane", "mari", "maru", "tame", "tamara", "amar", "amari", "kare", "hoy", "chhe", "aave"}
+
+def english_vocab() -> set[str]:
+    global _ENG
+    if _ENG is None:
+        import gzip
+        path = config.DATA_DIR / "english_words.txt.gz"
+        _ENG = set(gzip.open(path, "rt", encoding="utf-8").read().split()) - ENG_COLLISIONS if path.exists() else set()
+    return _ENG
+
+def english_share(text: str) -> float:
+    """Share of Latin-script tokens (4+ letters) that are English dictionary words. Code-mix evidence for romanised text."""
+    toks = [t.lower() for t in ENG_TOK.findall(text)]
+    if not toks: return 0.0
+    voc = english_vocab()
+    return sum(1 for t in toks if t in voc) / len(toks)
+
+CODEMIX_SHARE = 0.35   # >= this share of English words in a romanised gu/hi post => code-mixed (measured on the labelled set)
 
 def script_of(text: str) -> tuple[str, dict[str, int]]:
     counts = {"gujarati": len(GUJ.findall(text)), "devanagari": len(DEV.findall(text)), "latin": len(LAT.findall(text))}
@@ -80,7 +104,7 @@ LABEL_Q = {
     "primary_category": {"type": "choice", "options": config.CATEGORIES, "instructions": "The single civic-service category this post is mainly about."},
     "secondary_category": {"type": "choice", "options": {**{k: v for k, v in config.CATEGORIES.items() if k != "not_civic"}, "none": "No second service is concerned"}, "instructions": "A second, different civic service also concerned by the post, if any."},
     "intent": {"type": "choice", "options": config.INTENTS, "instructions": "The writer's communicative intent. A third-person news report is 'general'."},
-    "sentiment": {"type": "choice", "options": config.SENTIMENTS, "instructions": "Sentiment in context. Read sarcasm as what it really means. 'No problem today, finally' is positive. A neutral news report is neutral."},
+    "sentiment": {"type": "choice", "options": config.SENTIMENTS, "instructions": "The writer's sentiment in context. Read sarcasm as what it really means ('thank you RMC for the romantic darkness' is negative). 'No problem today, finally' is positive. A constructive suggestion that does not complain about a present failure is neutral; a plain request for information is neutral unless it voices frustration; a third-person factual report is neutral."},
     "sentiment_target": {"type": "choice", "options": {"rmc": "The sentiment is directed at the municipal corporation / its services", "other": "Directed at someone or something else (residents, contractors, weather, another authority)", "none": "No clear target"}, "instructions": "Who or what the sentiment is about."},
     "severity": {"type": "score", "scale": config.SEVERITY_LEVELS, "instructions": "How serious is the service impact the post DESCRIBES (not how angry the writer is)."},
 }
@@ -128,6 +152,14 @@ async def classify_text(text: str, *, source_kind: str = "social", force_full: b
     if script == "mixed" and lang in ("gu", "hi"):
         lp = counts["latin"] / max(1, sum(counts.values()))
         if lp > 0.45: lang, lang_p = "mixed", max(lang_p, 0.6)
+    if script == "latin" and lang in ("gu", "hi", "mixed"):
+        # Romanised text: the decider's language answer is refined by a transparent lexical rule (share of English words).
+        share = english_share(text); out["raw"]["english_share"] = round(share, 3)
+        if share >= CODEMIX_SHARE: lang, lang_p = "mixed", max(lang_p, 0.6)
+        elif lang == "mixed" and share < CODEMIX_SHARE - 0.10:
+            dist = (ans.get("language") or {}).get("distribution") or {}
+            lang = max(("gu", "hi"), key=lambda k: dist.get(k, 0.0)); lang_p = float(dist.get(lang, 0.5))
+        out["romanized"] = True
     out.update(language=lang, language_p=lang_p, relevance_p=rel_p)
     # 2. labels (full) for anything plausibly civic
     if rel_p >= 0.35 or force_full:
@@ -181,7 +213,7 @@ async def analyze_pending(limit: int = 200) -> int:
                              JOIN sources s ON s.id=r.source_id LEFT JOIN analyses a ON a.record_id=r.id
                              WHERE a.record_id IS NULL AND r.deleted_at IS NULL ORDER BY random() LIMIT $1""", limit)
     if not rows: return 0
-    ver = await versions(); done = 0
+    ver = await versions() | {"prompt": PROMPT_VERSION}; done = 0
     sem = asyncio.Semaphore(config.ANALYZE_CONCURRENCY)
     async def one(r):
         nonlocal done
@@ -198,6 +230,7 @@ async def analyze_pending(limit: int = 200) -> int:
     return done
 
 async def store_analysis(rid: int, a: dict, vec: list[float] | None, ver: dict, published_at) -> None:
+    status = "needs_verification" if review_reasons(a) else "pending"   # computed first so the reasons are stored in raw
     dup, cluster = False, rid
     if vec is not None:
         near = await db.fetchrow("""SELECT a.record_id, a.dedupe_cluster, 1 - (a.embedding <=> $1::vector) AS cos FROM analyses a JOIN records r ON r.id=a.record_id
@@ -225,7 +258,45 @@ async def store_analysis(rid: int, a: dict, vec: list[float] | None, ver: dict, 
         if l.get("entity_id"):
             await db.execute("INSERT INTO record_locations(record_id, entity_id, method, confidence) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
                              rid, l["entity_id"], l["method"], float(l.get("confidence") or 0))
-    await db.execute("INSERT INTO record_review_state(record_id) VALUES ($1) ON CONFLICT DO NOTHING", rid)
+    # Uncertainty queue: low-confidence or borderline records are routed to human verification (never overriding a human decision).
+    await db.execute("""INSERT INTO record_review_state(record_id, review_status) VALUES ($1,$2) ON CONFLICT (record_id) DO UPDATE
+                        SET review_status = CASE WHEN record_review_state.review_status IN ('pending','needs_verification') THEN EXCLUDED.review_status
+                                                 ELSE record_review_state.review_status END""", rid, status)
+
+def review_reasons(a: dict) -> list[str]:
+    """Why a record should be checked by a person. Thresholds are deliberately simple and visible."""
+    why = []
+    rp = float(a.get("relevance_p") or 0)
+    if 0.35 <= rp < 0.65: why.append(f"borderline relevance ({rp:.2f})")
+    if a.get("relevant"):
+        cp = max((c.get("p", 0) for c in a.get("categories") or []), default=0)
+        if cp < 0.5: why.append(f"low category confidence ({cp:.2f})")
+        if a.get("sentiment_p") is not None and a["sentiment_p"] < 0.45: why.append(f"low sentiment confidence ({a['sentiment_p']:.2f})")
+        if a.get("language_p") is not None and a["language_p"] < 0.55: why.append("uncertain language")
+        if a.get("sarcasm") and a.get("sentiment") == "positive": why.append("sarcasm flagged on a positive label")
+    a.setdefault("raw", {})["review_reasons"] = why
+    return why
+
+async def reanalyze(scope: str = "stale", limit: int = 500, after_id: int = 0) -> tuple[int, int]:
+    """Re-run the analysis on existing records: 'stale' (older prompt version), 'synthetic', a source id, or 'all'.
+    Returns (records re-analysed, last record id) so callers can page through large scopes."""
+    cond = {"stale": "a.model_versions->>'prompt' IS DISTINCT FROM $3", "all": "$3::text IS NOT NULL",
+            "synthetic": "r.source_id='synthetic-demo' AND $3::text IS NOT NULL"}.get(scope, "r.source_id=$3")
+    param = PROMPT_VERSION if scope in ("stale", "all", "synthetic") else scope
+    rows = await db.fetch(f"""SELECT r.id, r.content_text, r.published_at, s.kind AS source_kind FROM records r JOIN sources s ON s.id=r.source_id
+                              JOIN analyses a ON a.record_id=r.id WHERE r.deleted_at IS NULL AND r.id > $2 AND {cond} ORDER BY r.id LIMIT $1""", limit, after_id, param)
+    if not rows: return 0, after_id
+    ver = await versions() | {"prompt": PROMPT_VERSION}; done = 0
+    sem = asyncio.Semaphore(config.ANALYZE_CONCURRENCY)
+    async def one(r):
+        nonlocal done
+        async with sem:
+            try: a = await classify_text(r["content_text"], source_kind=r["source_kind"])
+            except Unavailable as e: log.warning("record %s: models unavailable (%s)", r["id"], e); return
+            emb = await embedder.embed([r["content_text"]])
+            await store_analysis(r["id"], a, emb[0] if emb else None, ver, r["published_at"]); done += 1
+    await asyncio.gather(*(one(r) for r in rows))
+    return done, int(rows[-1]["id"])
 
 async def search(query: str, k: int = 20) -> list[dict]:
     emb = await embedder.embed([query], priority="interactive")

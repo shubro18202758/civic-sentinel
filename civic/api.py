@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, UploadFile,
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from . import analytics, config, db, ingest, nlp
+from . import analytics, config, db, emerging, ingest, nlp
 from .auth import current_user, require, make_token, verify_password, hash_password, ensure_demo_users, ROLE_RANK
 from .models_client import decider, generator, embedder
 
@@ -25,7 +25,17 @@ async def _guarded(name: str, coro_fn, *a, **kw):
 
 async def job_ingest(): return await _guarded("ingest", ingest.run_all)
 async def job_analyze(): return await _guarded("analyze", nlp.analyze_pending, 300)
-async def job_trends(): return await _guarded("alerts", analytics.run_alerts)
+async def job_trends():
+    out = await _guarded("alerts", analytics.run_alerts)
+    em = await _guarded("emerging", emerging.compute_emerging)
+    return {"alerts": out, "emerging": em}
+async def _reanalyze_all(scope: str, limit: int) -> int:
+    total = 0; last = 0
+    while total < limit:
+        d, last = await nlp.reanalyze(scope, min(100, limit - total), last); total += d
+        if d == 0: break
+    return total
+async def job_reanalyze(scope: str = "stale", limit: int = 500): return await _guarded("reanalyze", _reanalyze_all, scope, limit)
 async def job_summaries(): return await _guarded("summaries", analytics.refresh_summaries, 7)
 async def job_retention(): return await _guarded("retention", ingest.purge_expired)
 
@@ -66,7 +76,9 @@ async def login(body: Login):
 async def health():
     d, g, e = await asyncio.gather(decider.health(), generator.health(), embedder.health())
     last = await db.fetchval("SELECT max(last_run) FROM sources"); pend = await db.fetchval("SELECT count(*) FROM records r LEFT JOIN analyses a ON a.record_id=r.id WHERE a.record_id IS NULL AND r.deleted_at IS NULL")
-    return {"status": "ok", "db": True, "models": {"decider": d, "generator": g, "embeddings": e}, "last_ingest": last.isoformat() if last else None, "pending_analysis": pend, "jobs_running": sorted(_jobs_running)}
+    stale = await db.fetchval("SELECT count(*) FROM analyses WHERE model_versions->>'prompt' IS DISTINCT FROM $1", nlp.PROMPT_VERSION)
+    return {"status": "ok", "db": True, "models": {"decider": d, "generator": g, "embeddings": e}, "prompt_version": nlp.PROMPT_VERSION, "stale_analyses": stale,
+            "last_ingest": last.isoformat() if last else None, "pending_analysis": pend, "jobs_running": sorted(_jobs_running)}
 
 @app.get("/api/overview")
 async def overview(days: int = 7, user=Depends(current_user)): return await analytics.overview(days)
@@ -144,6 +156,15 @@ async def geo(days: int = 7, category: str | None = None, user=Depends(current_u
 @app.get("/api/gazetteer")
 async def gazetteer(user=Depends(current_user)): return [dict(r) for r in await db.fetch("SELECT id,name,name_gu,name_hi,kind,lat,lon,approx,ward FROM gazetteer ORDER BY kind,name")]
 
+@app.get("/api/emerging")
+async def emerging_topics(status: str = "active", limit: int = 40, user=Depends(current_user)):
+    out = await emerging.list_topics(status, limit)
+    if user["role"] == "department_user" and user.get("department"):
+        cats = set(config.DEPARTMENTS.get(user["department"], [])); out = [t for t in out if set(t.get("categories") or []) & cats]
+    return out
+@app.get("/api/trends")
+async def trends(days: int = Query(28, ge=7, le=120), user=Depends(current_user)): return await emerging.trends(days)
+
 @app.get("/api/departments")
 async def departments(days: int = 7, user=Depends(current_user)):
     out = await analytics.departments(days)
@@ -203,6 +224,23 @@ async def export_csv(q: str | None = None, category: str | None = None, sentimen
 async def sources(user=Depends(current_user)):
     rows = await db.fetch("""SELECT s.*, (SELECT count(*) FROM source_runs x WHERE x.source_id=s.id AND x.status='error' AND x.started_at > now() - interval '24 hours') AS errors_24h FROM sources s ORDER BY id""")
     return [{"id": r["id"], "name": r["name"], "kind": r["kind"], "enabled": r["enabled"], "last_run": r["last_run"].isoformat() if r["last_run"] else None, "last_status": r["last_status"], "last_count": r["last_count"], "errors_24h": r["errors_24h"], "note": r["note"], "last_error": r["last_error"]} for r in rows]
+class NewSource(BaseModel): id: str; name: str; kind: str = "news"; config: dict; note: str = ""
+@app.post("/api/sources")
+async def new_source(body: NewSource, user=Depends(require("admin"))):
+    import re as _re
+    if not _re.fullmatch(r"[a-z0-9][a-z0-9-]{2,40}", body.id): raise HTTPException(422, "id: lowercase letters, digits and dashes")
+    if body.config.get("type") not in set(ingest.CONNECTORS) | {"import"}: raise HTTPException(422, f"config.type must be one of {sorted(set(ingest.CONNECTORS) | {'import'})}")
+    if body.id in {s["id"] for s in ingest.DEFAULT_SOURCES}: raise HTTPException(409, "system-managed source; use PUT to enable/disable")
+    await ingest.add_source(body.id, body.name, body.kind, body.config, body.note)
+    await db.audit(user["username"], "source.create", body.id, {"type": body.config.get("type")}); return {"ok": True}
+class SourceUpdate(BaseModel): enabled: bool | None = None; config: dict | None = None; name: str | None = None
+@app.put("/api/sources/{sid}")
+async def put_source(sid: str, body: SourceUpdate, user=Depends(require("admin"))):
+    if not await db.fetchval("SELECT 1 FROM sources WHERE id=$1", sid): raise HTTPException(404)
+    if body.enabled is not None: await db.execute("UPDATE sources SET enabled=$2 WHERE id=$1", sid, body.enabled)
+    if body.config is not None: await db.execute("UPDATE sources SET config=$2 WHERE id=$1", sid, body.config)
+    if body.name is not None: await db.execute("UPDATE sources SET name=$2 WHERE id=$1", sid, body.name)
+    await db.audit(user["username"], "source.update", sid, body.model_dump(exclude_none=True)); return {"ok": True}
 @app.post("/api/sources/{sid}/run")
 async def run_source(sid: str, user=Depends(require("admin"))):
     out = await ingest.run_source(sid); await db.audit(user["username"], "source.run", sid, out); asyncio.create_task(job_analyze()); return out
@@ -235,13 +273,18 @@ async def put_retention(body: Retention, user=Depends(require("admin"))):
 async def evaluation(user=Depends(current_user)):
     r = await db.fetchrow("SELECT data, generated_at FROM evaluations ORDER BY id DESC LIMIT 1")
     return (r["data"] | {"generated_at": r["generated_at"].isoformat()}) if r else {"available": False}
-class Pipeline(BaseModel): steps: list[str] = ["ingest", "analyze", "trends", "alerts", "summaries"]
+class Reanalyze(BaseModel): scope: str = "stale"; limit: int = 500
+@app.post("/api/admin/reanalyze")
+async def reanalyze(body: Reanalyze, user=Depends(require("admin"))):
+    asyncio.create_task(job_reanalyze(body.scope, min(body.limit, 5000))); await db.audit(user["username"], "reanalyze", body.scope, {"limit": body.limit})
+    return {"started": True, "scope": body.scope}
+class Pipeline(BaseModel): steps: list[str] = ["ingest", "analyze", "trends", "alerts", "emerging", "summaries"]
 @app.post("/api/pipeline/run")
 async def pipeline(body: Pipeline, user=Depends(require("admin"))):
     async def run():
         if "ingest" in body.steps: await job_ingest()
         if "analyze" in body.steps: await job_analyze()
-        if "trends" in body.steps or "alerts" in body.steps: await job_trends()
+        if "trends" in body.steps or "alerts" in body.steps or "emerging" in body.steps: await job_trends()
         if "summaries" in body.steps: await job_summaries()
     asyncio.create_task(run()); await db.audit(user["username"], "pipeline.run", None, {"steps": body.steps}); return {"started": True}
 @app.get("/api/search")
