@@ -388,7 +388,7 @@ async function loadExplorer() {
   await fetchRecords();
 }
 const shown = (r, k) => (r.effective && r.effective[k] != null) ? r.effective[k] : r[k];
-const correctedMark = (r, k) => (r.corrected && r.corrected[k] != null && r.corrected[k] !== r[k]) ? '<span class="corrected" title="Corrected by a reviewer">corrected</span>' : '';
+const correctedMark = (r, k) => (r.corrected && r.corrected[k] != null && r.corrected[k] !== r[k]) ? `<span class="corrected" title="Corrected by a reviewer">corrected</span>${k === 'primary_category' ? '' : ` <span class="muted small">model said ${r[k] == null ? 'nothing' : label(r[k])}</span>`}` : '';
 const areaOf = r => {
   const places = (r.locations || []).filter(l => l.entity_id && l.kind !== 'city');
   const l = places[0] || (r.locations || []).find(x => x.entity_id);
