@@ -32,11 +32,11 @@
    "kalawar road"
   ],
   "kind": "road",
-  "lat": 22.285,
-  "lon": 70.765,
+  "lat": 22.28571,
+  "lon": 70.77099,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "150-feet-ring-road",
@@ -54,11 +54,11 @@
    "150ft ring road"
   ],
   "kind": "road",
-  "lat": 22.29,
-  "lon": 70.755,
+  "lat": 22.32763,
+  "lon": 70.76853,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "raiya-road",
@@ -73,11 +73,11 @@
    "raiyya road"
   ],
   "kind": "road",
-  "lat": 22.315,
-  "lon": 70.765,
+  "lat": 22.31287,
+  "lon": 70.72457,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "mavdi",
@@ -96,7 +96,7 @@
   "lon": 70.785,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "kothariya-road",
@@ -111,11 +111,11 @@
    "kothariya raod"
   ],
   "kind": "road",
-  "lat": 22.265,
-  "lon": 70.82,
+  "lat": 22.24398,
+  "lon": 70.8177,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "gondal-road",
@@ -129,11 +129,11 @@
    "gondal highway"
   ],
   "kind": "road",
-  "lat": 22.275,
-  "lon": 70.8,
+  "lat": 22.25951,
+  "lon": 70.80007,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "yagnik-road",
@@ -148,11 +148,11 @@
    "yagnik raod"
   ],
   "kind": "road",
-  "lat": 22.299,
-  "lon": 70.79,
+  "lat": 22.29171,
+  "lon": 70.7926,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "jagnath-plot",
@@ -170,7 +170,7 @@
   "lon": 70.785,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "race-course",
@@ -186,11 +186,11 @@
    "race course garden"
   ],
   "kind": "landmark",
-  "lat": 22.302,
-  "lon": 70.795,
+  "lat": 22.29993,
+  "lon": 70.79125,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "kisanpara",
@@ -208,7 +208,7 @@
   "lon": 70.79,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "bhaktinagar",
@@ -223,11 +223,11 @@
    "bhaktinagr"
   ],
   "kind": "locality",
-  "lat": 22.29,
-  "lon": 70.815,
+  "lat": 22.28177,
+  "lon": 70.7931,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "sadar-bazaar",
@@ -246,7 +246,7 @@
   "lon": 70.805,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "amin-marg",
@@ -260,11 +260,11 @@
    "amin marg area"
   ],
   "kind": "road",
-  "lat": 22.29,
-  "lon": 70.78,
+  "lat": 22.28767,
+  "lon": 70.781,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "university-road",
@@ -279,11 +279,11 @@
    "saurashtra university road"
   ],
   "kind": "road",
-  "lat": 22.29,
-  "lon": 70.77,
+  "lat": 22.28774,
+  "lon": 70.75305,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "nana-mava",
@@ -298,11 +298,11 @@
    "nanamava circle"
   ],
   "kind": "locality",
-  "lat": 22.27,
-  "lon": 70.76,
+  "lat": 22.27462,
+  "lon": 70.77555,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "mota-mava",
@@ -320,7 +320,7 @@
   "lon": 70.745,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "madhapar",
@@ -338,7 +338,7 @@
   "lon": 70.79,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "kuvadva-road",
@@ -357,7 +357,7 @@
   "lon": 70.83,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "morbi-road",
@@ -372,11 +372,11 @@
    "morbi raod"
   ],
   "kind": "road",
-  "lat": 22.335,
-  "lon": 70.81,
+  "lat": 22.31189,
+  "lon": 70.82874,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "jamnagar-road",
@@ -390,11 +390,11 @@
    "jamnagar highway"
   ],
   "kind": "road",
-  "lat": 22.33,
-  "lon": 70.785,
+  "lat": 22.3174,
+  "lon": 70.78647,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "rajkot-railway-station",
@@ -410,11 +410,11 @@
    "station road"
   ],
   "kind": "landmark",
-  "lat": 22.309,
-  "lon": 70.796,
+  "lat": 22.31243,
+  "lon": 70.80255,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "aji-dam",
@@ -429,11 +429,11 @@
    "ajee dam"
   ],
   "kind": "water_body",
-  "lat": 22.29,
-  "lon": 70.845,
+  "lat": 22.26796,
+  "lon": 70.83514,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "nyari-dam",
@@ -448,11 +448,11 @@
    "nyari lake"
   ],
   "kind": "water_body",
-  "lat": 22.35,
-  "lon": 70.73,
+  "lat": 22.23411,
+  "lon": 70.71284,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "trikon-baug",
@@ -471,7 +471,7 @@
   "lon": 70.8,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "lakhajiraj-road",
@@ -489,7 +489,7 @@
   "lon": 70.801,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "dhebar-road",
@@ -503,11 +503,11 @@
    "dhebar road south"
   ],
   "kind": "road",
-  "lat": 22.3,
-  "lon": 70.798,
+  "lat": 22.30186,
+  "lon": 70.80295,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "bedi",
@@ -522,11 +522,11 @@
    "bedi naka"
   ],
   "kind": "locality",
-  "lat": 22.34,
-  "lon": 70.8,
+  "lat": 22.34601,
+  "lon": 70.8102,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "pradyuman-park",
@@ -545,7 +545,7 @@
   "lon": 70.845,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "atal-sarovar",
@@ -559,11 +559,11 @@
    "atal sarovar garden"
   ],
   "kind": "water_body",
-  "lat": 22.315,
-  "lon": 70.745,
+  "lat": 22.32002,
+  "lon": 70.73134,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "sorathiyawadi",
@@ -581,7 +581,7 @@
   "lon": 70.805,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "rajkot-airport-hirasar",
@@ -600,7 +600,7 @@
   "lon": 70.94,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "rajkot-civil-hospital",
@@ -620,7 +620,7 @@
   "lon": 70.795,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "bhagwatipara",
@@ -638,7 +638,7 @@
   "lon": 70.81,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "ramnagar",
@@ -655,7 +655,7 @@
   "lon": 70.785,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "pedak-road",
@@ -669,11 +669,11 @@
    "pedak raod"
   ],
   "kind": "road",
-  "lat": 22.31,
-  "lon": 70.81,
+  "lat": 22.29689,
+  "lon": 70.78584,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "kalavad-ring-road-junction",
@@ -691,7 +691,7 @@
   "lon": 70.756,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "nanamava-main-road",
@@ -709,7 +709,7 @@
   "lon": 70.765,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "ayodhya-chowk",
@@ -727,7 +727,7 @@
   "lon": 70.768,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "kkv-chowk",
@@ -746,7 +746,7 @@
   "lon": 70.765,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "indira-circle",
@@ -764,7 +764,7 @@
   "lon": 70.765,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "mavdi-chowk",
@@ -782,7 +782,7 @@
   "lon": 70.78,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "shastri-maidan",
@@ -796,11 +796,11 @@
    "sastri maidan"
   ],
   "kind": "landmark",
-  "lat": 22.3,
-  "lon": 70.802,
+  "lat": 22.29392,
+  "lon": 70.79978,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "jubilee-garden",
@@ -819,7 +819,7 @@
   "lon": 70.805,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "rajkumar-college",
@@ -837,7 +837,7 @@
   "lon": 70.8,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "saurashtra-university",
@@ -852,11 +852,11 @@
    "sau uni"
   ],
   "kind": "landmark",
-  "lat": 22.283,
-  "lon": 70.758,
+  "lat": 22.29172,
+  "lon": 70.74203,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "aiims-rajkot",
@@ -871,11 +871,11 @@
    "aiims rajkot"
   ],
   "kind": "landmark",
-  "lat": 22.33,
-  "lon": 70.875,
+  "lat": 22.37272,
+  "lon": 70.74562,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Representative point from OpenStreetMap (Nominatim, 7 Nov 2026), not a boundary. Data (c) OpenStreetMap contributors, ODbL."
  },
  {
   "id": "hospital-chowk",
@@ -893,7 +893,7 @@
   "lon": 70.796,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "limda-chowk",
@@ -911,7 +911,7 @@
   "lon": 70.803,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "dharmendra-road",
@@ -929,7 +929,7 @@
   "lon": 70.802,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "vidyanagar-main-road",
@@ -947,7 +947,7 @@
   "lon": 70.785,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "sanganva-chowk",
@@ -965,7 +965,7 @@
   "lon": 70.803,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "greenland-chowk",
@@ -983,7 +983,7 @@
   "lon": 70.77,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "mahila-college-chowk",
@@ -1001,7 +1001,7 @@
   "lon": 70.79,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "raiya-chokdi",
@@ -1019,7 +1019,7 @@
   "lon": 70.76,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "popatpara",
@@ -1037,7 +1037,7 @@
   "lon": 70.808,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "junction-plot",
@@ -1055,7 +1055,7 @@
   "lon": 70.796,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "panchayat-chowk",
@@ -1073,7 +1073,7 @@
   "lon": 70.794,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "bhomeshwar",
@@ -1091,7 +1091,7 @@
   "lon": 70.773,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "gandhigram",
@@ -1109,7 +1109,7 @@
   "lon": 70.765,
   "approx": true,
   "ward": null,
-  "notes": "centroid approximate; confirm against RMC ward map"
+  "notes": "Approximate point, not found in an OpenStreetMap search on 7 Nov 2026; confirm against the RMC map."
  },
  {
   "id": "ward-01",
