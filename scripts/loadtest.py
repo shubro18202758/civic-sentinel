@@ -227,6 +227,7 @@ def report(data: dict, build_info: dict, rate: dict, live: dict | None) -> str:
             "## Measured on the live pilot",
             "",
             f"- Ingestion to dashboard: p50 {fr['ingest_to_dashboard_p50_min']} min, p95 {fr['ingest_to_dashboard_p95_min']} min over {fr['records']} records (target p95 under 15 min). Publication to dashboard, where the source's timestamp is usable: p50 {fr['publication_to_dashboard_p50_min']} min, p95 {fr['publication_to_dashboard_p95_min']} min.",
+            f"- Ingestion to dashboard in the last hour: p95 {live['recent']['ingest_to_dashboard_p95_min']} min over {live['recent']['records']} records. Analysis runs in small batches, newest first, so new posts do not wait behind a backfill; the 7-day figure above still holds the restarts of the build and the first backfill.",
             f"- Processing reliability: {rel['analysed']} analysed, {rel['processing_failures']} failed on the record itself, {rel['infrastructure_failures']} held back by an outage; success rate {rel['success_rate']} (target 0.99).",
             f"- Availability so far: {live['availability'].get('availability')} from {live['availability'].get('samples')} heartbeats since {live['availability'].get('since')}. A month of pilot operation is needed before this number means much.",
             "",
@@ -273,7 +274,7 @@ def main() -> None:
         from civic import db, metrics
 
         async def live_numbers():
-            out = {"freshness": await metrics.freshness(), "reliability": await metrics.reliability(), "availability": await metrics.availability()}
+            out = {"freshness": await metrics.freshness(), "recent": await metrics.freshness(1 / 24), "reliability": await metrics.reliability(), "availability": await metrics.availability()}
             await db.close()  # in the same event loop that opened the pool
             return out
 

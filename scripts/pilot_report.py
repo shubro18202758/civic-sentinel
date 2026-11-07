@@ -36,6 +36,7 @@ async def main() -> None:
     health = k["source_health"]
     today = dt.date.today().strftime("%d %B %Y")
     fr, rel, tr = k["freshness"], k["reliability"], k["evidence_traceability"]
+    recent = await metrics.freshness(1 / 24)
     md = (
         f"""# Pilot evaluation report
 
@@ -65,7 +66,7 @@ The platform runs end to end on one DGX Spark on live public sources. It is rest
 | Geographic precision | {pct(k["geographic_precision"]["precision"])} from reviewers; {o.get("location_precision")} on the labelled set | Needs reviewers on real data |
 | Alert precision | {pct(k["alert_precision"]["precision"])} | Needs analysts to triage alerts |
 | Evidence traceability | {pct(tr["rate"])} of {tr["audited"]} findings | Automated audit: supporting records still exist |
-| Data freshness | ingestion to dashboard p50 {fr["ingest_to_dashboard_p50_min"]} min, p95 {fr["ingest_to_dashboard_p95_min"]} min | Target p95 under 15 min |
+| Data freshness | ingestion to dashboard p50 {fr["ingest_to_dashboard_p50_min"]} min, p95 {fr["ingest_to_dashboard_p95_min"]} min over 7 days; p95 {recent["ingest_to_dashboard_p95_min"]} min over {recent["records"]} records in the last hour | Target p95 under 15 min. The 7-day figure still holds the restarts of the build and the first backfill |
 | Reviewer correction rate | {pct(k["correction_rate"]["rate"])} | Needs analysts |
 | User adoption | {k["adoption"]["active_users"]} active of {k["adoption"]["registered_users"]} accounts | Only the build team so far |
 | Processing reliability | {pct(rel["success_rate"])} | {rel["analysed"]} analysed, {rel["processing_failures"]} failed on the record, {rel["given_up"]} set aside |

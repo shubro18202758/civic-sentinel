@@ -30,7 +30,8 @@ Insert with deduplication, per record, one connection: 14,136 records per minute
 
 ## Measured on the live pilot
 
-- Ingestion to dashboard: p50 106.3 min, p95 289.2 min over 37 records (target p95 under 15 min). Publication to dashboard, where the source's timestamp is usable: p50 279.7 min, p95 1270.0 min.
+- Ingestion to dashboard: p50 6.0 min, p95 285.4 min over 41 records (target p95 under 15 min). Publication to dashboard, where the source's timestamp is usable: p50 256.1 min, p95 1257.5 min.
+- Ingestion to dashboard in the last hour: p95 2.0 min over 4 records. Analysis runs in small batches, newest first, so new posts do not wait behind a backfill; the 7-day figure above still holds the restarts of the build and the first backfill.
 - Processing reliability: 1317 analysed, 0 failed on the record itself, 0 held back by an outage; success rate 1.0 (target 0.99).
 - Availability so far: 1.0 from 32 heartbeats since 2026-11-07T10:42:32.809705+00:00. A month of pilot operation is needed before this number means much.
 

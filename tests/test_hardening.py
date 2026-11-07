@@ -6,6 +6,7 @@ import csv
 import datetime as dt
 import io
 import json
+import time
 
 import httpx
 import pytest
@@ -516,7 +517,7 @@ def test_demo_mode_keeps_its_accounts(fresh, monkeypatch):
 
 
 def test_the_sign_in_throttle_forgets_old_addresses(fresh, monkeypatch):
-    auth._ip_failures["203.0.113.9"].append(0.0)
+    auth._ip_failures["203.0.113.9"].append(time.monotonic() - auth.IP_WINDOW_S - 1)  # the clock's zero may be recent on a fresh machine
     assert not auth._ip_blocked("203.0.113.9") and "203.0.113.9" not in auth._ip_failures
 
 
