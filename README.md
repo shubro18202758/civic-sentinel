@@ -7,6 +7,12 @@ Civic Sentinel collects public, permitted online feedback about Rajkot's civic s
 
 Start with `docs/SYSTEM.md` for the product and architecture, and `docs/TRACEABILITY.md` for how each PRD requirement was met.
 
+## Product video
+
+A 4 minute 42 second walkthrough of the running product on real pilot data, with captions: [Civic_Sentinel_Product_Video_720p.mp4](docs/video/Civic_Sentinel_Product_Video_720p.mp4), subtitles in [the .srt file](docs/video/Civic_Sentinel_Product_Video.srt). `video/` holds the scripts that film it from the product.
+
+[![Product video poster](docs/video/poster.png)](docs/video/Civic_Sentinel_Product_Video_720p.mp4)
+
 ## What runs
 
 | Layer | Component | Where |

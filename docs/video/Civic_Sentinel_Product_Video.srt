@@ -1,0 +1,319 @@
+1
+00:00:00,900 --> 00:00:05,000
+Every day, people in Rajkot
+talk about their city online.
+
+2
+00:00:05,040 --> 00:00:08,430
+A pothole on Kalawad Road. No water in Ward 5.
+
+3
+00:00:08,470 --> 00:00:13,370
+They write in Gujarati, Hindi and English,
+often mixed, across news sites and social
+
+4
+00:00:13,410 --> 00:00:14,467
+platforms.
+
+5
+00:00:14,506 --> 00:00:21,217
+Civic Sentinel turns that into evidence Rajkot
+Municipal Corporation can check and act on.
+
+6
+00:00:21,577 --> 00:00:27,490
+It runs as one pipeline on a single machine,
+and no post goes to an outside AI service.
+
+7
+00:00:27,530 --> 00:00:32,850
+Connectors collect from news feeds, Reddit,
+Mastodon, Telegram, YouTube and approved
+
+8
+00:00:32,890 --> 00:00:36,941
+complaint exports, with account
+handles removed before storage.
+
+9
+00:00:36,981 --> 00:00:41,701
+A decision model screens each post, then
+answers six questions, from the service
+
+10
+00:00:41,740 --> 00:00:45,826
+involved to sentiment and
+severity, each with a probability.
+
+11
+00:00:45,866 --> 00:00:49,866
+A second model writes an English
+gist and finds the places named.
+
+12
+00:00:49,906 --> 00:00:55,061
+Embeddings spot copies and retellings,
+so one incident counts once.
+
+13
+00:00:55,502 --> 00:00:59,761
+A municipal administrator signs
+in and sees the city at a glance.
+
+14
+00:00:59,841 --> 00:01:03,661
+Every figure shows its window and denominator.
+
+15
+00:01:03,701 --> 00:01:08,654
+Here, 196 posts reduce to
+167 independent reports.
+
+16
+00:01:08,694 --> 00:01:14,514
+Sentiment, intent, services and languages sit
+side by side, with a data table behind each
+
+17
+00:01:14,554 --> 00:01:15,378
+chart.
+
+18
+00:01:15,418 --> 00:01:20,818
+Department change shows where load is growing,
+and one reminder stays on every page:
+
+19
+00:01:20,858 --> 00:01:23,397
+online feedback is not a poll.
+
+20
+00:01:23,837 --> 00:01:28,276
+The Issue Explorer is where any number can
+be checked, down to the post behind it.
+
+21
+00:01:28,316 --> 00:01:33,156
+Filter by service, language, sentiment
+or place, or search by meaning:
+
+22
+00:01:33,196 --> 00:01:36,034
+an English query finds Gujarati posts.
+
+23
+00:01:36,114 --> 00:01:36,514
+Open a record.
+
+24
+00:01:36,554 --> 00:01:42,054
+The original words sit beside an English gist,
+with each label, its confidence, the place
+
+25
+00:01:42,094 --> 00:01:44,936
+and how it was found, and the source link.
+
+26
+00:01:45,016 --> 00:01:49,736
+When the model is unsure, the record waits
+for a person, with the reason shown.
+
+27
+00:01:49,777 --> 00:01:54,536
+An analyst's correction counts everywhere at
+once, the model's answer is kept, and the
+
+28
+00:01:54,576 --> 00:01:56,585
+change is audited.
+
+29
+00:01:56,984 --> 00:02:02,464
+Geographic Intelligence places reports on
+named localities, roads and wards, and shows
+
+30
+00:02:02,504 --> 00:02:04,603
+how each place was identified.
+
+31
+00:02:04,644 --> 00:02:10,044
+A post that only says Rajkot stays at city
+level, and points are locality centres, never
+
+32
+00:02:10,084 --> 00:02:12,263
+a person's position.
+
+33
+00:02:12,703 --> 00:02:16,123
+Trends compares each service
+with its own baseline.
+
+34
+00:02:16,163 --> 00:02:21,463
+Emerging-issue detection looks for phrases
+rising faster than expected, and clusters of
+
+35
+00:02:21,503 --> 00:02:24,542
+posts unlike anything seen before.
+
+36
+00:02:24,981 --> 00:02:29,842
+Those signals feed the Alerts Center,
+where seven rules watch for spikes, rising
+
+37
+00:02:29,882 --> 00:02:35,362
+negativity, repeated reports from one place,
+suspicious bursts and failing sources.
+
+38
+00:02:35,402 --> 00:02:40,143
+One situation is one alert, however long
+it lasts, showing its condition, baseline,
+
+39
+00:02:40,182 --> 00:02:43,076
+confidence and the records behind it.
+
+40
+00:02:43,116 --> 00:02:46,056
+Analysts acknowledge, resolve
+or dismiss with a note.
+
+41
+00:02:46,096 --> 00:02:52,977
+Thresholds are configurable, and webhook or
+email delivery never carries source text.
+
+42
+00:02:53,377 --> 00:02:55,417
+Each department gets its own view:
+
+43
+00:02:55,457 --> 00:03:00,159
+recurring issues, areas, representative
+records and uncertain findings.
+
+44
+00:03:00,199 --> 00:03:02,510
+Its written summary is grounded.
+
+45
+00:03:02,579 --> 00:03:07,447
+A claim without a valid citation is dropped,
+and with too little evidence it says so.
+
+46
+00:03:07,486 --> 00:03:12,675
+Sign in as a department user, and
+only that department's data exists.
+
+47
+00:03:13,074 --> 00:03:16,899
+Reports run daily, weekly and
+monthly, or for any period.
+
+48
+00:03:16,938 --> 00:03:22,058
+Every number in the executive summary must
+match the statistics, or a rule-based text
+
+49
+00:03:22,098 --> 00:03:23,447
+takes its place.
+
+50
+00:03:23,486 --> 00:03:31,430
+They download as PDF with Gujarati intact, as
+HTML or Markdown, and every export is audited.
+
+51
+00:03:31,830 --> 00:03:35,570
+Administration holds what a
+public body must answer for:
+
+52
+00:03:35,610 --> 00:03:39,897
+source health feed by feed, and
+five roles enforced on every route.
+
+53
+00:03:39,937 --> 00:03:45,137
+Retention with automatic purge, erasure on
+request, and an audit log that can prove its
+
+54
+00:03:45,177 --> 00:03:46,343
+own integrity.
+
+55
+00:03:46,383 --> 00:03:50,329
+Nightly backups, with a restore
+drill that proves they work.
+
+56
+00:03:50,649 --> 00:03:52,329
+And it measures itself.
+
+57
+00:03:52,368 --> 00:03:59,269
+On held-out real Rajkot records, relevance
+reaches 93%, service category accuracy 91%,
+
+58
+00:03:59,308 --> 00:04:01,516
+and sentiment accuracy 83%.
+
+59
+00:04:01,556 --> 00:04:03,596
+The weak spots are shown too.
+
+60
+00:04:03,636 --> 00:04:08,656
+Gujarati sentiment is lower and rarer
+categories drag the macro score, so this ships
+
+61
+00:04:08,695 --> 00:04:11,084
+as a human-reviewed pilot.
+
+62
+00:04:11,364 --> 00:04:17,387
+RMC's reviewers can label real records blind
+here, and the scores update from their work.
+
+63
+00:04:17,627 --> 00:04:18,467
+Behind it:
+
+64
+00:04:18,507 --> 00:04:26,263
+over 200 automated tests, 169 browser
+checks, and a load test at 100,000 records.
+
+65
+00:04:26,543 --> 00:04:28,242
+What comes next is Rajkot's to give:
+
+66
+00:04:28,283 --> 00:04:33,622
+official ward boundaries, the complaint
+export, platform credentials, and reviewers'
+
+67
+00:04:33,663 --> 00:04:34,372
+time.
+
+68
+00:04:34,413 --> 00:04:37,872
+Civic Sentinel. Hear the city
+early. Check the evidence.
+
+69
+00:04:37,913 --> 00:04:39,521
+Act with confidence.

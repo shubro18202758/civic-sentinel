@@ -20,7 +20,7 @@ Four design decisions make it different from a sentiment dashboard:
 4. **Demonstration data can never pass for RMC statistics.** The labelled synthetic set is excluded from every live figure, alert, topic, summary and report unless someone explicitly chooses it, and then every page says so.
 
 <!-- PILOT:START -->
-Running now, on live data only: 1,077 records from 7 sources, 1,077 analysed, 445 about civic services (385 independent reports), 6 alerts raised, 1 emerging topics active, and 2 department summaries written with 7 declined for thin evidence. The 240 labelled synthetic posts are kept apart. Evaluation is in section 11; `docs/PILOT_REPORT.md` has the current indicators.
+Running now, on live data only: 1,081 records from 7 sources, 1,081 analysed, 446 about civic services (386 independent reports), 6 alerts raised, 1 emerging topics active, and 2 department summaries written with 7 declined for thin evidence. The 240 labelled synthetic posts are kept apart. Evaluation is in section 11; `docs/PILOT_REPORT.md` has the current indicators.
 <!-- PILOT:END -->
 
 ---

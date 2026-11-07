@@ -8,8 +8,8 @@ The platform runs end to end on one DGX Spark on live public sources. It is rest
 
 | Measure | Value |
 |---|---|
-| Live records | 1,077 |
-| Relevant civic records, live | 445 (385 independent reports) |
+| Live records | 1,081 |
+| Relevant civic records, live | 446 (386 independent reports) |
 | Labelled demonstration records, kept out of live figures | 240 |
 | Live alerts raised | 6 (5 open) |
 | Grounded department summaries, latest per department | 9 written, 18 declined for thin evidence |
@@ -26,29 +26,29 @@ The platform runs end to end on one DGX Spark on live public sources. It is rest
 | Geographic precision | not measured yet from reviewers; 0.9799 on the labelled set | Needs reviewers on real data |
 | Alert precision | not measured yet | Needs analysts to triage alerts |
 | Evidence traceability | 100.0% of 62 findings | Automated audit: supporting records still exist |
-| Data freshness | ingestion to dashboard p50 106.3 min, p95 289.2 min | Target p95 under 15 min |
+| Data freshness | ingestion to dashboard p50 6.0 min, p95 285.4 min over 7 days; p95 2.0 min over 4 records in the last hour | Target p95 under 15 min. The 7-day figure still holds the restarts of the build and the first backfill |
 | Reviewer correction rate | not measured yet | Needs analysts |
 | User adoption | 2 active of 5 accounts | Only the build team so far |
-| Processing reliability | 100.0% | 1317 analysed, 0 failed on the record, 0 set aside |
-| Availability | 100.0% from 32 heartbeats | History is days, not the PRD's month |
+| Processing reliability | 100.0% | 1321 analysed, 0 failed on the record, 0 set aside |
+| Availability | 100.0% from 41 heartbeats | History is days, not the PRD's month |
 
 ## Source health, last 7 days
 
 | Source | Enabled | Runs | Success | New records | Status now |
 |---|---|---|---|---|---|
-| Bing News RSS (EN / GU / HI queries) | yes | 101 | 100% | 65 | ok |
-| Bluesky search | yes | 120 | 90% | 0 | needs_credentials |
+| Bing News RSS (EN / GU / HI queries) | yes | 105 | 100% | 66 | ok |
+| Bluesky search | yes | 124 | 87% | 0 | needs_credentials |
 | Approved dataset import (CSV / JSONL upload) | yes | 0 | - | 0 | - |
-| Google News RSS (EN / GU / HI queries) | yes | 120 | 100% | 235 | ok |
-| Rajkot newsroom feeds (TOI Rajkot, Indian Express Rajkot, DeshGujarat, TV9 Gujarati) | yes | 101 | 100% | 224 | ok |
-| Mastodon public hashtag timelines | yes | 120 | 100% | 79 | ok |
-| Reddit public feeds (r/rajkot, r/gujarat, site search) | yes | 120 | 100% | 56 | partial |
+| Google News RSS (EN / GU / HI queries) | yes | 124 | 100% | 235 | ok |
+| Rajkot newsroom feeds (TOI Rajkot, Indian Express Rajkot, DeshGujarat, TV9 Gujarati) | yes | 105 | 100% | 226 | ok |
+| Mastodon public hashtag timelines | yes | 124 | 100% | 80 | ok |
+| Reddit public feeds (r/rajkot, r/gujarat, site search) | yes | 124 | 100% | 56 | partial |
 | RMC complaint-system export (scheduled folder pick-up) | no | 0 | - | 0 | - |
 | Synthetic demonstration set (labelled) | yes | 1 | 100% | 240 | ok |
-| Telegram public channel previews | yes | 101 | 100% | 2 | ok |
+| Telegram public channel previews | yes | 105 | 100% | 2 | ok |
 | X recent search | no | 0 | - | 0 | - |
 | YouTube comments on RMC's official channel | no | 0 | - | 0 | - |
-| YouTube channel feeds (RMC official, Sandesh, GSTV, Zee 24 Kalak) | yes | 101 | 100% | 14 | ok |
+| YouTube channel feeds (RMC official, Sandesh, GSTV, Zee 24 Kalak) | yes | 105 | 100% | 14 | ok |
 
 ## What the pilot has shown
 
