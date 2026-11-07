@@ -1,0 +1,8 @@
+# TLS termination for Civic Sentinel. Caddy obtains and renews a certificate for the domain; use `tls /path/cert /path/key` for an RMC-issued one.
+{$CIVIC_DOMAIN} {
+	encode gzip
+	reverse_proxy api:8900
+	request_body {
+		max_size 60MB
+	}
+}

@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: civic
+          POSTGRES_PASSWORD: civic_ci
+          POSTGRES_DB: civic_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U civic" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CIVIC_TEST_DSN: postgresql://civic:civic_ci@127.0.0.1:5432/civic_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-noto-core
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check civic scripts tests
+      - run: pytest -q tests

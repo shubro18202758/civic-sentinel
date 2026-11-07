@@ -1,0 +1,12 @@
+# Runtime dependencies, pinned to the versions the pilot runs and the tests pass on.
+APScheduler==3.11.3
+asyncpg==0.32.0
+fastapi==0.162.0
+feedparser==6.0.14
+httpx==0.28.1
+Markdown==3.11.3
+numpy==2.5.4
+PyJWT==2.15.1
+python-multipart==0.0.33
+uvicorn==0.54.0
+weasyprint==70.0

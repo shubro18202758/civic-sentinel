@@ -1,0 +1,27 @@
+[project]
+name = "civic-sentinel"
+version = "1.0.0"
+description = "Evidence-linked civic sentiment and issue intelligence for Rajkot Municipal Corporation (PS000158)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 200
+target-version = "py312"
+extend-exclude = ["web/vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = [
+  "E501",  # long SQL and long data literals read better unwrapped
+  "S101",  # asserts are fine in tests
+  "S105", "S106", "S107",  # demo passwords and DSN defaults are deliberate and refused in production
+  "S603", "S607",  # pg_dump and psql are invoked with fixed arguments
+  "S608",  # SQL is parameterised; the f-strings only compose fixed fragments
+  "B008",  # FastAPI dependencies in defaults are the framework's idiom
+  "E702", "E701",  # compact one-line guards in the older modules
+  "UP017",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E731", "B", "I"]
+"scripts/*" = ["S", "I"]

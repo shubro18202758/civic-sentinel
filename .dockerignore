@@ -1,0 +1,10 @@
+.venv
+.git
+var
+tests
+docs
+eval
+__pycache__
+*.pyc
+.env
+video/

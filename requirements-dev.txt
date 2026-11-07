@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.4
+# Browser acceptance check (scripts/ui_check.py); install separately with: pip install playwright && playwright install chromium
