@@ -113,3 +113,99 @@ CREATE TABLE IF NOT EXISTS emerging_topics (   -- PRD FR-05: emerging-issue dete
   first_seen TIMESTAMPTZ, status TEXT NOT NULL DEFAULT 'active', computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS emerging_status_idx ON emerging_topics(status, score DESC);
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Completion pass (2026-11-07). Additive and idempotent, so an existing pilot database upgrades in place on start.
+-- ---------------------------------------------------------------------------------------------------------------------
+ALTER TABLE records ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}';   -- feed name, source-provided location, backfill marker
+CREATE INDEX IF NOT EXISTS records_effective_ts_idx ON records ((COALESCE(published_at, ingested_at)));
+CREATE INDEX IF NOT EXISTS records_source_idx ON records (source_id);
+CREATE INDEX IF NOT EXISTS records_expiry_idx ON records (retention_expiry) WHERE deleted_at IS NULL;
+
+ALTER TABLE source_runs ADD COLUMN IF NOT EXISTS detail JSONB NOT NULL DEFAULT '{}';  -- per-feed outcome of the run
+CREATE INDEX IF NOT EXISTS source_runs_source_idx ON source_runs (source_id, started_at DESC);
+
+CREATE TABLE IF NOT EXISTS source_feed_state (   -- conditional GET validators and back-off, per feed URL
+  source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE, url TEXT NOT NULL, etag TEXT, last_modified TEXT,
+  last_ok TIMESTAMPTZ, last_status TEXT, last_error TEXT, consecutive_failures INT NOT NULL DEFAULT 0, next_allowed_at TIMESTAMPTZ,
+  PRIMARY KEY (source_id, url)
+);
+
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS issue_type TEXT;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS issue_type_p REAL;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS content_type TEXT;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS content_type_p REAL;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS sarcasm BOOLEAN;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS review_reasons JSONB NOT NULL DEFAULT '[]';
+CREATE INDEX IF NOT EXISTS analyses_relevant_idx ON analyses (relevant);
+
+CREATE TABLE IF NOT EXISTS analysis_failures (   -- a record the pipeline could not finish; counted by the reliability metric
+  record_id BIGINT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE, attempts INT NOT NULL DEFAULT 1, kind TEXT NOT NULL,  -- processing | infrastructure
+  last_error TEXT, first_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_at TIMESTAMPTZ NOT NULL DEFAULT now(), given_up BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+ALTER TABLE record_locations ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'model';   -- model | confirmed | rejected | added
+ALTER TABLE record_locations ADD COLUMN IF NOT EXISTS verified_by TEXT;
+ALTER TABLE record_locations ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS record_locations_entity_idx ON record_locations (entity_id);
+
+ALTER TABLE record_review_state ADD COLUMN IF NOT EXISTS flags JSONB NOT NULL DEFAULT '[]';   -- duplicate | misleading | low_quality
+
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS group_key TEXT;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS first_triggered_at TIMESTAMPTZ;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS last_triggered_at TIMESTAMPTZ;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS occurrences INT NOT NULL DEFAULT 1;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS flags JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS data_scope TEXT NOT NULL DEFAULT 'live';
+CREATE INDEX IF NOT EXISTS alerts_group_idx ON alerts (group_key, status);
+CREATE INDEX IF NOT EXISTS alerts_status_idx ON alerts (status, last_triggered_at DESC);
+
+ALTER TABLE summaries ADD COLUMN IF NOT EXISTS grounding JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE summaries ADD COLUMN IF NOT EXISTS evidence_hash TEXT;
+ALTER TABLE summaries ADD COLUMN IF NOT EXISTS data_scope TEXT NOT NULL DEFAULT 'live';
+
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS data_scope TEXT NOT NULL DEFAULT 'live';
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS generated_by TEXT;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_logins INT NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ;
+
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS prev_hash TEXT;    -- tamper evidence: each entry hashes its content and its predecessor
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entry_hash TEXT;
+CREATE INDEX IF NOT EXISTS audit_ts_idx ON audit_log (ts DESC);
+CREATE INDEX IF NOT EXISTS audit_action_idx ON audit_log (action);
+
+CREATE TABLE IF NOT EXISTS gold_labels (   -- human or disclosed-AI labels used only for evaluation; never shown as model output
+  record_id BIGINT NOT NULL REFERENCES records(id) ON DELETE CASCADE, set_name TEXT NOT NULL, annotator TEXT NOT NULL,
+  labels JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (record_id, set_name, annotator)
+);
+CREATE INDEX IF NOT EXISTS gold_labels_set_idx ON gold_labels (set_name);
+CREATE TABLE IF NOT EXISTS annotation_sets (
+  name TEXT PRIMARY KEY, description TEXT DEFAULT '', created_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), params JSONB NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS annotation_tasks (
+  set_name TEXT NOT NULL REFERENCES annotation_sets(name) ON DELETE CASCADE, record_id BIGINT NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+  position INT NOT NULL, PRIMARY KEY (set_name, record_id)
+);
+CREATE TABLE IF NOT EXISTS deletion_requests (   -- register of data-subject, source-terms and retention-policy deletions
+  id BIGSERIAL PRIMARY KEY, kind TEXT NOT NULL, reference TEXT NOT NULL, reason TEXT DEFAULT '', requested_by TEXT, status TEXT NOT NULL DEFAULT 'completed',
+  affected INT NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS erasure_tombstones (   -- hashes only: stops an erased item from being re-ingested without keeping any of its content
+  hash TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGSERIAL PRIMARY KEY, alert_id BIGINT REFERENCES alerts(id) ON DELETE CASCADE, channel TEXT NOT NULL, target TEXT, status TEXT NOT NULL, error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ward_boundaries (   -- optional polygons (GeoJSON) uploaded by an administrator; PostGIS is not required
+  ward_id TEXT PRIMARY KEY, name TEXT NOT NULL, geometry JSONB NOT NULL, source TEXT, loaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE summaries ADD COLUMN IF NOT EXISTS window_from TIMESTAMPTZ;
+ALTER TABLE summaries ADD COLUMN IF NOT EXISTS window_to TIMESTAMPTZ;
+ALTER TABLE analyses ADD COLUMN IF NOT EXISTS dedupe_method TEXT;   -- near_identical | same_incident
+ALTER TABLE emerging_topics ADD COLUMN IF NOT EXISTS data_scope TEXT NOT NULL DEFAULT 'live';
+CREATE TABLE IF NOT EXISTS heartbeats (ts TIMESTAMPTZ PRIMARY KEY DEFAULT now());   -- one row every five minutes the service is up; gaps are downtime

@@ -8,6 +8,7 @@ Built on the ARGUS stack running on this DGX Spark:
   * generation  Gemma 4 12B (SGLang, :30001, xgrammar JSON schemas) for the free-text work: location-mention
                 extraction, English gist, key phrases, grounded department summaries and report prose.
   * embeddings  pplx-embed-v1 (1024-d dense) from the same model host: near-duplicate collapse and semantic search.
-  * storage     PostgreSQL 16 + pgvector + pg_trgm (the ARGUS sandbox database container), database `civic`.
+  * storage     PostgreSQL 16 + pgvector + pg_trgm, database `civic`.
 """
-__version__ = "0.1.0"
+
+__version__ = "1.0.0"
