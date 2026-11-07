@@ -3,53 +3,33 @@
 **Problem statement:** PS000158, "Understanding City Sentiment Through Social Media Analytics"
 **Organisation:** Rajkot Municipal Corporation (RMC)
 **Track:** Track 1, AI / NLP / CivicTech
-**Status:** working pilot, 6 November 2026, running end to end on a single NVIDIA DGX Spark (GB10) with every service on loopback and no data leaving the machine
+**Status:** complete pilot, 7 November 2026, running end to end on one NVIDIA DGX Spark, with live public sources, every service on loopback, and all model inference on the machine. In line with PRD 14.1 it runs as a human-reviewed pilot until RMC's reviewers build the evaluation of record.
 **Repository:** https://github.com/shubro18202758/civic-sentinel
 
 ---
 
 ## 1. One-page summary
 
-Civic Sentinel turns scattered, multilingual, noisy online conversation about Rajkot's civic services into
-evidence-linked intelligence that a municipal department head can act on. It collects permitted public content,
-reads Gujarati, Hindi, English, romanised and code-mixed text, decides for every post what service it concerns, what
-the writer wants, how they feel and how serious the described impact is, attributes the post to a locality only when
-the text supports it, collapses duplicates, detects unusual rises and recurring concerns, and presents all of this in
-a role-based dashboard with department summaries that cite the records they were written from.
+Civic Sentinel turns scattered, multilingual, noisy online conversation about Rajkot's civic services into evidence-linked intelligence a municipal department head can act on. It collects permitted public content, reads Gujarati, Hindi, English, romanised and code-mixed text, decides for every post which service it concerns, what specific issue it raises, what kind of text it is, what the writer wants, how it reads and how serious the described impact is, attributes the post to a place only when the text supports it, collapses duplicates, detects unusual rises and new topics, and presents all of this in a role-based dashboard with department summaries in which every claim cites the records behind it.
 
-Three design decisions make it different from a "sentiment dashboard":
+Four design decisions make it different from a sentiment dashboard:
 
-1. **Labels come from a decision model, not a chat model.** Every classification is a calibrated probability
-   from a generative discriminator (pplx-decider v1.2, 27B and 4.5B tiers). The confidence shown on screen is a real
-   probability over named options, which is what makes "review the uncertain ones first" meaningful.
-2. **Nothing is asserted without evidence.** Department summaries are written only from retrieved records and must
-   cite them as `[rec:ID]`; citations are verified against the evidence set and unverifiable ones are removed. A
-   department with fewer than five independent records gets "insufficient evidence" instead of prose. Every alert
-   carries its observed value, baseline, z-score, sample size and the record ids behind it.
-3. **Uncertainty is a first-class field.** Language can be `mixed` or `unknown`; location is `explicit`, `inferred`
-   or `unknown` and points are gazetteer centroids, never post coordinates; sentiment can be `mixed` or `uncertain`;
-   synthetic data is flagged on every record and every page; every page says that online feedback is not a poll.
+1. **Labels come from a decision model, not a chat model.** Every classification is a calibrated probability from a generative discriminator (pplx-decider v1.2, 27B and 4.5B tiers). The confidence on screen is a real probability over named options, which is what makes "review the uncertain ones first" meaningful.
+2. **Nothing is asserted without evidence.** A department summary is a list of claims, each tied by schema to the records supporting it; a claim whose citations do not check out is dropped. Fewer than five independent records yields "insufficient evidence" instead of prose. Numbers in report prose must appear in the statistics they were written from. Every alert carries its observed value, baseline, sources, sample size and record ids.
+3. **Uncertainty is a first-class field.** Language can be mixed, unknown or low-confidence. A location is explicit, from source metadata, inferred, reviewer-verified or unknown, and a post that only says "Rajkot" is not called located. Sentiment can be mixed or uncertain. Anything uncertain goes to a verification queue with the reason shown.
+4. **Demonstration data can never pass for RMC statistics.** The labelled synthetic set is excluded from every live figure, alert, topic, summary and report unless someone explicitly chooses it, and then every page says so.
 
-Delivered and running on day one (section 11 has the full table): 531 records analysed end to end (291 live, 240
-from the labelled evaluation set), 333 relevant civic clusters, 6 alerts with evidence, 9 grounded department
-summaries with 64 verified citations, category macro-F1 0.89 against the PRD's 0.80 gate, location recall 0.99,
-relevance F1 0.91, sentiment macro-F1 0.69 on the first run with per-language results that make the next
-improvement step precise.
+<!-- PILOT:START -->
+Running now, on live data only: 1,077 records from 7 sources, 1,077 analysed, 445 about civic services (385 independent reports), 6 alerts raised, 1 emerging topics active, and 2 department summaries written with 7 declined for thin evidence. The 240 labelled synthetic posts are kept apart. Evaluation is in section 11; `docs/PILOT_REPORT.md` has the current indicators.
+<!-- PILOT:END -->
 
 ---
 
 ## 2. The problem as the PRD frames it
 
-Citizens describe potholes, blocked gutters, missed garbage pickups, dry taps, dark streets and dirty parks in posts
-that are fragmented across platforms, written in three languages and two scripts plus Latin-letter transliteration,
-full of slang and sarcasm, geographically vague, and mixed with news reports and general discussion. Manual review
-cannot answer the municipality's questions consistently: which issues are rising, which services recur, where
-complaints concentrate, whether sentiment about a service is improving, and what deserves verification first.
+Citizens describe potholes, blocked gutters, missed garbage pickups, dry taps, dark streets and dirty parks in posts fragmented across platforms, written in three languages and two scripts plus Latin-letter transliteration, full of slang and sarcasm, geographically vague, and mixed with news reports and general discussion. Manual review cannot answer the municipality's questions consistently: which issues are rising, which services recur, where complaints concentrate, whether sentiment about a service is improving, and what deserves verification first.
 
-The PRD asks for a platform that is explicitly **decision support**: it must not file complaints, must not act on
-individuals, must not present online activity as the opinion of all residents, must keep source evidence separate
-from derived labels, must expose confidence and location uncertainty, must be auditable, and must be evaluated per
-language rather than on an aggregate score. Civic Sentinel is built to those constraints rather than around them.
+The PRD asks for a platform that is explicitly **decision support**: it must not file complaints, must not act on individuals, must not present online activity as the opinion of all residents, must keep source evidence separate from derived labels, must expose confidence and location uncertainty, must be auditable, and must be evaluated per language rather than on an aggregate score. Civic Sentinel is built to those constraints.
 
 ---
 
@@ -59,47 +39,29 @@ language rather than on an aggregate score. Civic Sentinel is built to those con
 
 | User | What they do in Civic Sentinel | Role |
 |---|---|---|
-| RMC IT department | Configure sources, users, retention; watch model and ingestion health; read the audit log | `admin` |
-| Municipal administrators | Citywide overview, department comparison, executive reports | `municipal_admin` |
-| Department heads | Their department's volume, change, negative share, areas, grounded summary, priorities | `department_user` (scoped to their categories) |
-| Analysts / reviewers | Inspect evidence, correct labels, confirm or reject locations, mark duplicates, triage alerts, export | `analyst` |
-| Public-relations team, planners, read-only stakeholders | Dashboards and reports without editing | `viewer` |
+| RMC IT department | Configure sources, users, taxonomy, retention, backups; watch ingestion and model health; handle deletion requests | `admin` |
+| Municipal administrators | Citywide overview, department comparison, alert configuration, consolidated reports, audit log, pilot indicators | `municipal_admin` |
+| Department heads | Their department's volume, change, issue types, areas, grounded summary, priorities and evidence | `department_user`, scoped everywhere to their categories |
+| Analysts and reviewers | Inspect evidence, correct labels, confirm or reject locations, flag and mark records, triage alerts, label evaluation sets, export | `analyst` |
+| Public relations, planners, read-only stakeholders | Dashboards and reports without source text | `viewer` |
 
-Permissions are enforced by the backend on every route (a viewer calling the export endpoint gets HTTP 403, not a
-hidden button), and department users are filtered to their mapped categories in every query.
+Permissions are enforced by the server on every route: a viewer calling the export endpoint gets HTTP 403, not a hidden button. A test walks the route table and fails if any route lacks a permission, and checks every route for anonymous callers and for each role outside its permission.
 
 ### 3.2 What a user sees
 
-Eight pages: the seven the PRD lists plus a Trends & Emerging page for the detectors the PRD asks for in FR-05:
+Nine pages: the seven the PRD lists, plus Trends & Emerging and Annotation. A window selector (1 to 180 days or a custom date range) and a data selector (live sources, live plus demo set, demo set only) apply throughout.
 
-1. **Overview**: records analysed, relevant civic records, negative share, records needing verification, located
-   share, each with its window and denominator; sentiment, intent, category and language distributions; issue volume
-   over time; department table with change against the previous period; open emerging-issue alerts; model and
-   ingestion health strip.
-2. **Issue Explorer**: filters for text, category, sentiment, intent, language, source, area, review status and
-   relevance; a paginated record table; a drawer showing the full text, every prediction with its probability, the
-   location mentions with their method, the source link, model versions, similar records, review history and the
-   correction form; semantic search over embeddings; audited CSV export.
-3. **Geographic Intelligence**: a Leaflet map of Rajkot with circle markers sized by independent report count and
-   coloured by negative share, popups with top categories and explicit/inferred counts, a coverage card ("28 of 32
-   relevant records located"), and the standing caveat that points are approximate locality centroids.
-4. **Trends & Emerging**: active emerging topics (phrase bursts and new topics, each with score, observed vs
-   expected counts, categories, areas, languages, first-seen time, a one-line "what is new" and the evidence
-   records), daily category volume, this-week-vs-baseline table per category and department, negative share and
-   complaints by week, hour-of-day and day-of-week posting profiles.
-5. **Department Analytics**: a card per department with count, previous-period count, change, negative share, top
-   issues, areas, representative records, the grounded summary with clickable citation chips, investigation
-   priorities, and a "regenerate" action for analysts.
-6. **Alerts Center**: open, acknowledged, resolved and dismissed alerts with severity, triggering condition, metrics,
-   confidence, evidence links and a status workflow; an alert-rule editor for administrators.
-7. **Reports**: daily, weekly and monthly reports rendered from markdown, with generation on demand and download.
-8. **Administration**: source table with run, enable/disable and upload actions and a form that adds any RSS/Atom
-   feed without code, pipeline runner, "re-analyse stale" for prompt upgrades, user management, audit log, retention
-   setting, the latest evaluation with per-language accuracy and macro-F1, gate results, confusion matrices and the
-   model-versus-reviewer agreement table, raw health.
+1. **Overview:** records analysed, independent civic reports, negative share, records needing verification, located share, each with its window and denominator; sentiment, intent, category, language and kind-of-text distributions with data tables behind the charts; issue volume over time; department table with change against the previous period; emerging topics and open alerts with evidence; model and ingestion health.
+2. **Issue Explorer:** filters for text, category, issue type, kind of text, sentiment, intent, language, source, area, review status, flag, relevance and lowest confidence, plus sorting by date, least confident or most severe; one button opens the review queue. A drawer shows the full text, every prediction with its probability, why the record needs a person, locations with their evidence and review state, provenance, model and prompt versions, retention date, similar records, review history and the correction form. Semantic search works across languages. CSV export follows the filters and is audited.
+3. **Geographic Intelligence:** a Leaflet map of Rajkot with circles sized by independent report count and coloured by negative share; popups with top categories and evidence counts; a coverage card separating reports that name a place in the city, those that say only Rajkot and those with no location; a ward table, with polygons once RMC's boundaries are uploaded.
+4. **Trends & Emerging:** active emerging topics (phrase bursts and new topics, with score, observed against expected, categories, areas, languages, first-seen time, a one-line "what is new" and evidence), daily category volume, this week against the baseline, negative share and complaints by week, hour-of-day and day-of-week profiles.
+5. **Department Analytics:** a card per department with count, previous count, change, negative share, recurring issue types, areas, the grounded summary with clickable citations and its grounding counts, investigation priorities, uncertain or conflicting findings, representative records, and regeneration for analysts.
+6. **Alerts Center:** alerts filtered by status and kind, with severity, condition, window, category or area, sources, metrics, confidence, flags such as "one source" or "short history", how many days the condition has held, evidence and a status workflow with notes. Rule thresholds and webhook or email delivery are edited here by those permitted.
+7. **Reports:** scheduled daily, weekly and monthly reports, any custom period on demand, a historical comparison table, and download as Markdown, HTML or PDF with Gujarati and Devanagari rendered correctly. Each role sees its own cut of a report.
+8. **Annotation:** reviewers draw a stratified sample of real records and label them blind to the model's answers. The evaluation scores the model against those labels and reports Cohen's kappa between annotators. This is how the PRD's evaluation of record gets built.
+9. **Administration:** pilot indicators from PRD section 14; sources with health, per-feed detail, run, enable, retention and add-a-feed; pipeline runner and re-analysis; the evaluation; system health and job status; backups and restore drills; retention, deletion requests and their register; ward upload and demo-data switch; users and roles; taxonomy editor; audit log with filters, export and chain verification.
 
-An amber banner is shown whenever synthetic records are present in the window, and the footer on every page states
-that online feedback is not a representative poll of Rajkot residents.
+The footer on every page states that online feedback is not a representative poll of Rajkot residents. An amber banner appears whenever synthetic records are in the figures.
 
 ---
 
@@ -107,153 +69,95 @@ that online feedback is not a representative poll of Rajkot residents.
 
 ### 4.1 A decision model for labels, a language model only for language
 
-Most "LLM classification" asks a chat model to emit a label and treats the model's self-reported confidence, if any,
-as meaningful. It is not calibrated and it is expensive: a 31B model spends 60-180 seconds of reasoning tokens to
-say "complaint, negative".
-
-Civic Sentinel uses the decision models ARGUS adopted in November 2026: **pplx-decider v1.2**, a generative
-discriminator served from ARGUS's own model host. It never writes text. It reads one state document (the post) and
-answers typed questions:
+Most "LLM classification" asks a chat model to emit a label and treats its self-reported confidence, if any, as meaningful. Civic Sentinel uses **pplx-decider v1.2**, a generative discriminator served from the ARGUS model host. It never writes text. It reads one state document (the post) and answers typed questions:
 
 | Question type | Shape | Used for |
 |---|---|---|
-| `choice` | one of N named options, probability for each | primary category (10 options), secondary category (9 + none), intent (6), sentiment (5), sentiment target (3), language (5) |
+| `choice` | one of N named options, probability for each | primary category, secondary category, intent, sentiment, sentiment target, language, issue type, kind of text |
 | `noul` | yes/no proposition, P(true) | relevance to Rajkot civic services |
 | `score` | ordered levels, expected level and distribution | severity of the described impact (0-4) |
 
-Every answer is a distribution over the options, measured on the model card to be calibrated, and the dashboard shows
-that probability. A post labelled "negative 0.58" and one labelled "negative 0.90" are different objects to a
-reviewer, and the review queue can be ordered by that number. Answering six facets of one post in one request costs
-about one second on the 27B tier (cost is linear in tokens, not in questions), against minutes for reasoning models.
+A post labelled "negative 0.58" and one labelled "negative 0.90" are different objects to a reviewer, and the queue is ordered by that number. Because a discriminator only scores the options it is given, a post cannot talk it into a different kind of answer.
 
-The free-text work that a discriminator cannot do (a one-sentence English gist, key phrases, location mentions with
-their English spelling, grounded summaries, report prose) goes to **Gemma 4 12B** under strict JSON schemas enforced
-by the inference server's grammar backend, with thinking disabled. The schema guarantees parseable output; the
-"unbounded field last" and "compact JSON" lessons from ARGUS are applied.
+The free-text work a discriminator cannot do (a one-sentence English gist, key phrases, location mentions with their English spelling, grounded summaries, report prose) goes to **Gemma 4 12B** under strict JSON schemas enforced by the inference server's grammar backend, with thinking disabled.
 
-### 4.2 Two tiers, one request per facet set
+### 4.2 Three requests, in order of cost
 
-The pipeline is shaped by the cost structure of the decider:
-
-- **Flash tier (4.5B)** screens every record: relevance and, for Latin-script text only, language. A non-civic post
-  costs about 0.1 seconds and goes no further. Roughly half of live news headlines stop here.
-- **Full tier (27B)** answers the six civic facets jointly for anything plausibly relevant (relevance probability
-  0.35 or more). Facets are asked together because the model card measures better accuracy for joint facets of one
-  item, and independent items are never grouped.
+- **Flash tier (4.5B)** screens every record: relevance and, for Latin-script text only, language. A non-civic post costs about 0.1 seconds and goes no further.
+- **Full tier (27B)** answers six civic facets jointly for anything plausibly relevant, and for any post naming the corporation or an office-holder, because the fast screen under-rated those on real data. Its category question has "not civic" as an option and settles relevance.
+- **Full tier again** for relevant posts: the issue type within the chosen category, and the kind of text (first-hand report, news item, official notice, discussion, question). The model host allows six questions per request, and an issue list conditioned on the category is more accurate than one long list. This is what tells an actual complaint from a news report, as FR-03 asks.
 
 ### 4.3 Scripts settle language before the model is asked
 
-Gujarati and Devanagari script are detected by Unicode ranges and need no model call. Only Latin-script text is put
-to the language question, where the real difficulty is: romanised Gujarati, romanised Hindi, English and code-mixed.
-A text whose Latin share exceeds 45% while the model says Gujarati or Hindi is marked `mixed`. The `romanized` flag
-is recorded separately so evaluation can report it as its own slice.
+Gujarati and Devanagari are detected by Unicode ranges and need no model call. Only Latin-script text goes to the language question, where the real difficulty is. A language guess below 0.40 becomes `unknown`, with the guess kept for audit, rather than forcing every post into a language.
 
-### 4.4 Location provenance in three states, gazetteer in three scripts
+### 4.4 Location provenance, gazetteer in three scripts
 
-A 78-entity Rajkot gazetteer (roads, localities, landmarks, water bodies, the city, 18 ward placeholders) carries
-each name in English, Gujarati and Devanagari plus romanised and misspelt aliases ("kalavad rd", "150 ft ring road").
-Matching is regex-based with word boundaries for Latin aliases and literal matching for Indic scripts; ward numbers are
-parsed in all three digit systems ("ward 12", "વોર્ડ ૭", "वार्ड 3").
+A 78-entity Rajkot gazetteer (roads, localities, landmarks, water bodies, the city, 18 wards) carries each name in English, Gujarati and Devanagari plus romanised and misspelt aliases. Matching is regex-based with word boundaries for Latin aliases and literal for Indic scripts; ward numbers are parsed in all three digit systems; hashtags are split so that `#KalawadRoad` matches. Twenty-three places have points checked against OpenStreetMap on 7 November 2026; the others are marked approximate.
 
-The generator's extracted mentions are reconciled against the same gazetteer. The record's `location_method` is then:
+The record's location evidence is then one of: `explicit` (a place named in the text), `metadata` (a location or ward column in an approved dataset), `inferred`, `human` (a reviewer confirmed or added it), or `unknown`. Points on the map are centroids flagged approximate, and no post is given coordinates of its own. A reviewer can confirm or reject each association; a rejected place leaves every map and count and stays rejected through re-analysis. When RMC's ward GeoJSON is uploaded, point-in-polygon assigns each locality its ward, without needing PostGIS.
 
-- `explicit`: a gazetteer entity named in the text,
-- `inferred`: the model resolved a mention that the gazetteer did not match directly, or the mention was not named,
-- `unknown`: nothing resolvable ("our area", no place).
+### 4.5 The counting unit is the incident
 
-Points on the map are gazetteer centroids flagged `approx: true`. No post is ever given coordinates of its own, and
-ward membership is left to the official RMC ward shapefile (the placeholders exist so it can be loaded without a
-schema change).
+A count of posts says little: one story syndicated by ten outlets is one event, and a volume of posts does not by itself establish severity. So every metric counts **distinct clusters**, built in two steps:
 
-### 4.5 The counting unit is the independent cluster
+1. **Copies.** Every analysed record gets a 1024-d embedding. A record within 0.88 cosine of another within seven days joins its cluster. The threshold was measured on these embeddings: identical syndicated stories score 0.89-0.90.
+2. **The same incident in other words.** Translations and rewrites sit far below that: the labelled pairs in English and Hindi or Gujarati score only 0.53 to 0.84, while unrelated posts of one category can reach 0.57. So embeddings only propose: up to three neighbours of the same category within seven days and above 0.50 cosine go to the decider, which is asked whether the two posts report the same problem at the same place at the same time. At 0.85 it joined all nine labelled pairs and nothing else in the labelled set, and on real news it joined reports of one event across languages and publishers.
 
-Every analysed record gets a 1024-d dense embedding (pplx-embed-v1). A new record whose cosine similarity to an
-existing record within seven days is 0.92 or higher joins that record's cluster and is marked `is_duplicate`.
-Overview counts, department counts, trend baselines, alert samples and summary evidence all count **distinct
-clusters**, so a reposted complaint, a cross-language rewording, or a coordinated burst of near-identical posts
-counts once. This is the PRD's safeguard against "a high volume of posts does not, by itself, establish severity".
+Assignment is serialised, so reports arriving in the same batch still find each other. The dashboard shows both numbers: posts, and independent reports. Exact reposts are kept on social sources, because many accounts posting the same words is itself the signal behind the `suspicious_volume` alert, which looks only at near-identical posts, so that many people describing one incident in their own words is not called coordination. On news sources they are dropped as noise.
 
 ### 4.6 Grounded summaries with verified citations
 
-For each department, the summariser receives the top 25 independent records of the window (by severity, then
-recency), each tagged `[rec:ID]`, with date, sentiment, intent, severity, resolved areas and the English gist. The
-system prompt requires every factual sentence to cite, forbids invented places, dates and numbers, and frames
-priorities as areas to **investigate**, not conclusions that a service failed. The output schema separates the
-summary, up to four priorities with evidence ids, and a "conflicts or uncertainty" field. After generation, every
-cited id is checked against the evidence set; ids that were not in it are replaced with "[unverified citation
-removed]" and the grounding counts (cited, removed, evidence size) are stored with the summary. Fewer than five
-independent records produces a rule-based "insufficient evidence" note and no model call.
+For each department the summariser receives the top 25 independent records of the window, each tagged `[rec:ID]` with date, sentiment, intent, issue type, severity, resolved areas and gist, delimited as untrusted data. The output schema has no free-standing summary field: it is a list of claims, each of which must carry record ids, plus priorities with evidence ids and a separate "conflicts or uncertainty" field. After generation every id is checked against the evidence set; a claim with no valid citation is dropped, and the grounding counts (cited, removed, evidence size) are stored and shown. Fewer than five independent records produces a rule-based note and no model call. If a department's evidence has not changed, no model call and no new row. On erasure of a record, any summary citing it is removed and rewritten at the next refresh.
 
-### 4.7 Alerts with transparent indicators
+### 4.7 Alerts that know what they are not sure of
 
-Four configurable rules, parameters editable in the Administration page:
+Seven kinds of alert, with thresholds editable by municipal administrators and every change audited. A further rule, `emerging_topics`, holds the settings of the topic detector (minimum score 2.0) that feeds the `emerging_topic` alert (minimum score 3.0):
 
 | Rule | Condition | Safeguards |
 |---|---|---|
-| `volume_spike` | independent reports in the last window (24 h) for a category, and for category x area, against the mean and standard deviation of the same-length windows over 28 days; z >= 2 | minimum sample 5; floor on the standard deviation at sqrt(mean) so low-volume categories cannot alert on noise |
-| `negative_share` | negative share this window vs previous window, two-proportion z >= 2 | minimum 10 clusters in each window |
-| `locality_repeat` | at least 3 independent reports of the same category in the same area within 7 days | clusters, not posts |
-| `source_failure` | a connector errored or has not run within its expected interval | raised so coverage gaps are visible, not silent |
+| `volume_spike` | independent reports in the last 24 h for a category, and for category and area, against same-length windows over 28 days; z of at least 2 | minimum sample; only windows in which sources were producing count as baseline, since silence is not "zero complaints"; expectation scaled up if all sources rose together; flags and lower severity for one source, a new source or a short history |
+| `negative_share` | negative share this window against the previous, two-proportion z of at least 2 | minimum 10 reports each way; both halves of the window must be above the previous share, so a one-day blip does not count |
+| `locality_repeat` | at least 3 independent reports of one service in one named place in 7 days | the city as a whole is not an area |
+| `multi_source_rise` | a category rising in at least two sources at once against the previous 3 days | minimum total and ratio |
+| `suspicious_volume` | at least 5 near-identical posts on social and forum sources in 24 h | shown for verification; news syndication does not count |
+| `emerging_topic` | an emerging topic scoring at least 3 | carries the topic's numbers and evidence |
+| `source_failure` | a connector failed, is in back-off or stale, or one of its feeds keeps failing | "needs credentials" is a configuration state, not an outage |
 
-Every alert stores observed, baseline, z, n, a confidence derived from z, the evidence record ids, a fingerprint for
-idempotent re-evaluation, and a status history with the acting user.
+One situation is one alert however long it lasts, with a count of the days it has held. A dismissed condition stays quiet for a week and a resolved one for three days, unless it gets worse: a higher severity or double the count. An acknowledged alert whose severity rises reopens and notifies again. An open or acknowledged alert clears itself after 72 hours without recurring, and a clear does not count as a human verdict. For volume spikes, confidence is one minus the Poisson tail probability of the observed count under the expected rate, discounted for short baselines; the other rules use their own measure, shown on the alert. New alerts can go to a webhook or email by severity and kind; messages carry the title and condition, and email adds a link when `CIVIC_PUBLIC_URL` is set. They never carry source text.
 
 ### 4.8 Review that never overwrites evidence
 
-Model outputs live in `analyses`; reviewer decisions live in `reviews` (append-only) and `record_review_state`
-(current effective state). Every query computes the effective label as `COALESCE(correction, model label)` and
-excludes records a reviewer marked irrelevant or excluded. Corrections therefore flow into counts, trends, alerts and
-summaries immediately, the original prediction stays for audit and for measuring the reviewer correction rate, and
-the evaluation harness can be re-run against the corrected labels when a Rajkot-labelled set exists.
+Records hold the source text, analyses the model's answers, reviews an append-only history, and record_review_state the current effect. Every query computes the effective label from correction over model, and leaves out what a reviewer marked irrelevant, excluded, duplicate, misleading or low quality. Corrections therefore flow into counts, trends, alerts and summaries immediately, the original stays for audit and for measuring agreement, and re-analysis after a prompt change touches no human decision. One action marks every copy in a near-duplicate cluster.
 
 ### 4.9 Emerging issues from two independent detectors
 
-Alerts catch *more of the same*: a category or an area above its own baseline. Emerging-issue detection has to catch
-*something new*, which a baseline cannot know about. Two detectors run every ten minutes over dedupe clusters:
+Alerts catch *more of the same*. Emerging-issue detection has to catch *something new*, which a baseline cannot know about. Two detectors run every ten minutes over independent reports:
 
-- **Phrase bursts.** Every analysed record carries up to five key phrases. For each phrase the last 48 hours are
-  compared with the previous 14 days: `expected = baseline_count x 48 / (14 x 24)` and
-  `score = (observed - expected) / sqrt(expected + 1)`. Three independent reports and a score of 2 or more make a
-  topic. Spelling and case variants are merged; boilerplate phrases ("Rajkot", "RMC", "municipal corporation") are
-  excluded. A phrase that was never seen before gets a finite score because of the `+ 1`, so brand-new issues rank
-  with, not above, everything else.
-- **New topics.** Each recent relevant record is compared with its nearest neighbour in the baseline period in
-  embedding space; a cosine below 0.82 means nothing similar was said before. Novel records that agree with each
-  other (cosine 0.80 or more, single-linkage) form a cluster; three or more independent members make a topic. The
-  generator writes a specific English title and one sentence on what is new, from the evidence only; if it is
-  offline the most common key phrase is the title.
+- **Phrase bursts.** For each key phrase the last 48 hours are compared with the previous 14 days: `expected = baseline_count x 48 / (14 x 24)` and `score = (observed - expected) / sqrt(expected + 1)`. Three independent reports and a score of 2 make a topic. Case and spelling variants merge; institution names such as "Rajkot municipality" are excluded.
+- **New topics.** Each recent relevant record is compared with its nearest neighbour in the baseline period; a cosine below 0.62 means nothing similar was said before. Novel records that agree with each other (0.62, single-linkage) form a cluster; three independent members make a topic. The generator titles it from the evidence only.
 
-Topics keep a stable fingerprint, so one that persists is updated rather than duplicated, and topics that stop
-being detected are marked faded instead of deleted. Every topic links its evidence records, categories, areas and
-languages, and department users only see topics in their categories.
+Topics keep a stable identity, so one that persists is updated rather than duplicated, and one that stops being detected fades.
 
-### 4.10 Romanised and code-mixed text gets a visible rule, not a guess
+### 4.10 Romanised and code-mixed text gets a visible rule
 
-For Gujarati and Hindi in Latin letters the language question is hard for any model and the definition of
-"code-mixed" is fuzzy. The pipeline therefore combines the decider's answer with a transparent lexical measure: the
-share of 4+ letter Latin tokens that are English dictionary words (a 63k-word list ships with the repository, with
-romanised collisions such as *band*, *mast*, *nathi* removed). A share of 0.35 or more marks the post code-mixed;
-a decider "mixed" answer with little English evidence falls back to the stronger of Gujarati or Hindi. The share is
-stored with the analysis, so a reviewer can see why a post was labelled the way it was. On the labelled set this
-rule lifted romanised-text language accuracy from 0.55 to 0.65 and overall language accuracy from 0.88 to 0.91.
+For Gujarati and Hindi in Latin letters, the decider's answer is combined with a lexical measure: the share of all Latin tokens that are English dictionary words of four or more letters. A share of 0.35 or more marks the post code-mixed; a decider "mixed" with little English evidence falls back to the stronger of Gujarati or Hindi. The share is stored with the analysis so a reviewer can see why.
 
 ### 4.11 An uncertainty queue that routes work to people
 
-Calibrated probabilities are only useful if something acts on them. Every analysis is screened by a small, visible
-rule set: borderline relevance (0.35-0.65), category confidence below 0.5, sentiment confidence below 0.45, uncertain
-language, or sarcasm flagged on a positive label. Any hit sets the record to *needs verification* with the reasons
-stored beside the model answers, and the Issue Explorer's review-status filter becomes the analyst's work queue.
-Human decisions are never overwritten by a later re-analysis. Reviews, in turn, feed the model-versus-reviewer
-agreement table on the Administration page, which is the accuracy signal that matters once real Rajkot data flows.
+Calibrated probabilities are only useful if something acts on them. Every analysis passes a small, visible rule set: borderline relevance, category confidence below 0.5, sentiment confidence below 0.45, uncertain language, sarcasm on a positive label, or text addressed to an AI system. Any hit sets the record to *needs verification* with the reasons stored, shown in the drawer and listed in the department's uncertain findings. Human decisions are never overwritten by a later re-analysis.
 
-### 4.12 Built on, not beside, the ARGUS stack
+### 4.12 Public text is treated as hostile
 
-The platform reuses the production pieces of ARGUS (the open-source intelligence platform on the same machine):
-its model host and decision models, its Gemma 4 tool build and serving flags (compact JSON, grammar backend, thinking
-off for tool calls), its embedding model, its PostgreSQL + pgvector container, and its operating lessons (memory
-line, priority classes, breaker-based failure handling, "failure is a state, not an exception storm"). Everything
-runs on loopback on one machine; no text leaves the deployment boundary, which answers the PRD's on-premises option
-directly.
+A post is untrusted input, and four independent defences follow from that. Labels come from a discriminator that can only score the options offered. The generator sees each post between delimiters with an instruction to describe rather than obey, and a post addressed to an AI system is not sent to the generator at all: a person reads it. Numbers in generated report prose must appear in the statistics. In the browser, all text is escaped under a Content-Security-Policy with no inline script, only `http(s)` links are ever stored, and CSV cells that would run as formulas are neutralised. These are tested with planted payloads, including against the real generator.
+
+### 4.13 Building the evaluation of record
+
+The PRD's strongest requirement is a representative, manually labelled set, and no software can supply the labellers. What it can do is make the work easy and rigorous, so the Annotation page draws a sample stratified by source and language, hides the model's answers, supports double-labelling with Cohen's kappa, and plugs the result straight into the evaluation. Until then, 200 real records labelled blind by an AI annotator give a first honest look at real data, split so that the half used to refine questions is not the half reported.
+
+### 4.14 Built on the ARGUS stack
+
+The platform reuses the production pieces of ARGUS on the same machine: its model host and decision models, its Gemma 4 tool build and serving flags, its embedding model, its PostgreSQL and pgvector container, and its operating lessons (memory line, priority classes, breaker-based failure handling). Everything runs on loopback on one machine, and no text goes to an external AI service, which answers the PRD's on-premises option directly.
 
 ---
 
@@ -262,340 +166,249 @@ directly.
 ### 5.1 Components and ports
 
 ```
-                 citizens' public posts, news feeds, approved datasets
+                 public posts, news feeds, approved datasets
                                   |
    +------------------------------v-------------------------------+
-   |  Ingestion (civic/ingest.py, APScheduler every 10 min)       |
-   |  Reddit feeds | Google News + Bing News RSS gu/hi/en         |
-   |  TOI / Indian Express / DeshGujarat / TV9 feeds | YouTube     |
-   |  channel feeds (RMC official + 3 newsrooms) | Telegram public |
-   |  previews | Bluesky | Mastodon | CSV/JSONL | synthetic set    |
-   |  any RSS/Atom URL added from the dashboard; Rajkot filter    |
-   |  stable ids + content hash dedupe, run log, source health    |
+   |  Ingestion (civic/ingest.py, every 10 min, sources in        |
+   |  parallel)  Reddit feeds | Google + Bing News gu/hi/en |     |
+   |  TOI / Indian Express / DeshGujarat / TV9 | YouTube channels |
+   |  Telegram previews | Mastodon | Bluesky | any RSS/Atom added |
+   |  CSV/JSONL upload | folder pick-up | credentialed: YouTube   |
+   |  comments, X | conditional GET, retry, back-off, per-feed    |
+   |  health | stable ids + hashes | erasure tombstones           |
    +------------------------------+-------------------------------+
                                   |  records (source evidence)
    +------------------------------v-------------------------------+
-   |  Analysis (civic/nlp.py, every 2 min, concurrency 6-10)      |
-   |   normalise, redact handles, detect script, match gazetteer  |
+   |  Analysis (civic/nlp.py, every 2 min)                        |
+   |   redact handles, normalise, detect script, gazetteer        |
    |   flash tier  -> relevance, language          (:30003)       |
    |   full tier   -> 6 civic facets, calibrated   (:30003)       |
+   |   full tier   -> issue type, kind of text     (:30003)       |
    |   Gemma 4 12B -> gist, phrases, locations     (:30001)       |
    |   pplx-embed  -> 1024-d vector, near-dup      (:30003)       |
+   |   flash tier  -> same incident? (close pairs) (:30003)       |
    +------------------------------+-------------------------------+
                                   |  analyses, record_locations
    +------------------------------v-------------------------------+
-   |  Analytics (analytics.py + emerging.py, 10 min / 1 h)        |
-   |   overview, geo, departments, trends, alert rules,           |
-   |   phrase bursts + novel clusters, grounded summaries, reports|
+   |  Analytics (analytics, emerging, reports)                    |
+   |   scoped view: live only unless asked, department scoped     |
+   |   7 alert rules, phrase bursts, novel clusters, grounded     |
+   |   summaries, scheduled reports, PRD 14 indicators            |
    +------------------------------+-------------------------------+
                                   |
    +------------------------------v-------------------------------+
    |  API + dashboard (civic/api.py, FastAPI, :8900)              |
-   |   JWT auth, 5 roles enforced per route, audit middleware,    |
-   |   CSV export, uploads, admin, web/index.html (single file)   |
+   |   JWT, per-route permissions, hash-chained audit, security   |
+   |   headers, CSV/PDF export, Annotation, Administration        |
+   |   web/ (no build step; Chart.js and Leaflet served locally)  |
    +--------------------------------------------------------------+
 
-   PostgreSQL 16 + pgvector + pg_trgm  (argus-sandbox-db container, :55433, database `civic`)
-   ARGUS model host (:30003): pplx-decider 27B "full", 4.5B "flash", pplx-embed-v1 dense
-   SGLang (:30001): Gemma 4 12B, xgrammar JSON schemas, compact JSON, thinking off
+   PostgreSQL 16 + pgvector + pg_trgm          (:55433, database civic)
+   ARGUS model host (:30003): pplx-decider 27B "full", 4.5B "flash", pplx-embed-v1
+   SGLang (:30001): Gemma 4 12B, xgrammar JSON schemas, thinking off
 ```
 
 ### 5.2 Technology choices against the PRD's suggestions
 
 | PRD suggestion | Choice here | Why |
 |---|---|---|
-| React + TypeScript frontend | dependency-free single page, Chart.js 4.4.1, Leaflet 1.9.4 | all seven PRD pages, zero build step, deploys as one file; a React packaging is a straightforward port |
-| FastAPI backend | FastAPI, asyncpg, APScheduler, PyJWT | as suggested |
-| PostgreSQL + PostGIS | PostgreSQL 16 + pgvector + pg_trgm | pgvector powers duplicate clustering and semantic search; PostGIS slots in when RMC's ward polygons are loaded |
-| Hugging Face Transformers fine-tuned classifiers | pplx-decider (discriminator) + Gemma 4 12B (generator) | calibrated probabilities now, no training set yet; a fine-tuned classifier can replace a tier later behind the same client |
-| Redis queue | none | the database and the scheduler are sufficient at pilot volume; "do not introduce Kafka, Kubernetes, vector databases by default" |
-| Docker deployment | database in Docker, services as user units | matches the machine |
+| React + TypeScript frontend | Plain JavaScript with no build step, Chart.js 4.4.1, Leaflet 1.9.4, served locally | All required pages, no toolchain to maintain, strict CSP; a React port is possible if RMC's standards require it |
+| FastAPI backend | FastAPI, asyncpg, APScheduler, PyJWT | As suggested |
+| PostgreSQL + PostGIS | PostgreSQL 16 + pgvector + pg_trgm; ward logic in Python | pgvector powers duplicate clustering and semantic search. Point-in-polygon over a few dozen ward polygons does not need PostGIS, which can be added if RMC needs spatial queries |
+| Fine-tuned Transformers classifiers | pplx-decider (discriminator) + Gemma 4 12B (generator) | Calibrated probabilities now, with no training set yet. `eval/BENCHMARK.md` compares candidates; a fine-tuned classifier can replace a tier behind the same client later |
+| Redis queue | None | The database and scheduler are enough at pilot volume, as the PRD advises |
+| Docker | `Dockerfile`, `docker-compose.yml` with database and TLS proxy | The pilot itself runs on user units beside the ARGUS services |
+| Structured logs and metrics | JSON logs with rotation; Prometheus `/api/metrics` | As suggested |
 
 ### 5.3 Data model
 
-Source evidence and derived labels are different tables, as the PRD requires.
+Source evidence, derived labels and human judgement are different tables. `docs/SCHEMA.md` lists every table and column, generated from the live catalog.
 
 | Table | Holds |
 |---|---|
-| `sources`, `source_runs` | connector configuration, per-run fetched/inserted/duplicate counts, errors |
-| `records` | one row per permitted item: source id, stable source record id, URL, published and ingested times, normalised text, content hash, language hint, synthetic flag, retention expiry, soft-delete time. `author_ref` exists and is never populated |
-| `analyses` | one row per record: language and its probability, script, romanised flag, relevance and probability, primary category, categories with probabilities, intent, sentiment, sentiment target, severity, gist, key phrases, locations with method and confidence, location method, duplicate flag and cluster id, model versions, the raw model answers, the embedding |
-| `record_locations` | (record, gazetteer entity, method, confidence) for geo aggregation |
-| `gazetteer` | 78 Rajkot entities in three scripts with aliases, kind, approximate centroid, ward placeholder |
-| `reviews`, `record_review_state` | append-only reviewer actions; current effective status and corrections |
-| `alert_rules`, `alerts` | configurable rules; alerts with metrics, evidence ids, status history, fingerprint |
-| `summaries` | per-department grounded summaries with verified citations, priorities, model, insufficiency flag |
-| `reports` | daily/weekly/monthly markdown plus the JSON it was built from |
-| `users`, `audit_log`, `settings`, `evaluations` | RBAC, every privileged action, retention days, evaluation history |
+| `sources`, `source_runs`, `source_feed_state` | Connector configuration; per-run counts and per-feed outcomes; validators and back-off per feed |
+| `records` | One row per permitted item: source ids, link, publication and ingestion times, original text with handles redacted, content hash, synthetic flag, retention expiry, source metadata. `author_ref` exists and is never populated |
+| `analyses`, `analysis_failures` | Every prediction with its probability, gist, key phrases, locations, duplicate cluster, model and prompt versions, raw model answers, embedding; records the pipeline could not finish |
+| `record_locations`, `gazetteer`, `ward_boundaries` | Record-to-place links with evidence and review status; the directory; optional polygons |
+| `reviews`, `record_review_state` | Append-only reviewer actions; current status, corrections and flags |
+| `alert_rules`, `alerts`, `notifications`, `emerging_topics` | Rules; alerts with metrics, evidence, flags, history; delivery log; topics |
+| `summaries`, `reports` | Grounded summaries with citations and grounding counts; reports with the statistics behind them |
+| `users`, `audit_log`, `settings`, `heartbeats` | Accounts; hash-chained audit trail; operating settings; uptime samples |
+| `evaluations`, `gold_labels`, `annotation_sets`, `annotation_tasks` | Evaluation history; labels used only for evaluation, per set and annotator; labelling work |
+| `deletion_requests`, `erasure_tombstones` | The deletion register; hashes that stop an erased item returning |
 
-Every record therefore carries the PRD's required fields: `record_id`, `source_id`, `source_record_id`,
-`source_url`, `published_at`, `ingested_at`, `content_text`, `language`, `issue_categories`, `sentiment`, `intent`,
-per-prediction confidence, `location_entity`, `location_method`, `review_status`, `model_version`,
-`evidence_reference` (the source URL) and `retention_expiry`.
+Every record carries the fields PRD 9.1 names; the CSV export's header is checked against that list by a test.
 
 ### 5.4 Model layer and memory budget
 
-The DGX Spark has one 121.6 GiB unified pool shared by CPU and GPU. The build's resident set:
+The DGX Spark has one 121.6 GiB unified pool shared by CPU and GPU:
 
 | Service | Memory | Role |
 |---|---|---|
-| ARGUS model host (27B full + 4.5B flash + two embedders) | ~65 GiB | all labels, all vectors |
-| Gemma 4 12B on SGLang | ~16 GiB | gist, locations, summaries, report prose |
-| Postgres, API, workers, desktop | ~10 GiB | |
-| free | ~25-30 GiB | above the 6 GiB memory-guard line |
+| ARGUS model host (27B full + 4.5B flash + embedders) | ~65 GiB | All labels, all vectors |
+| Gemma 4 12B on SGLang | ~16 GiB | Gist, locations, summaries, report prose |
+| Postgres, API, desktop | ~10 GiB | |
+| Free | ~25-30 GiB | Above the 6 GiB memory-guard line |
 
-Measured throughput on the first run: a non-civic post costs about 0.1 s (flash only); a civic post about 9 s wall
-time end to end (full tier + generator + embedding) at concurrency 6, about 45 records per minute with two workers
-at concurrency 10 each. The model host micro-batches concurrent requests of the same tier and serves interactive
-requests (dashboard search, health) ahead of bulk analysis.
+At concurrency 4 a civic post takes about 12 s end to end, so about 15 per minute; a non-civic post costs one flash call and an embedding. Interactive calls such as dashboard search go ahead of the bulk queue.
 
 ### 5.5 Failure handling
 
-Each model client has a breaker (three failures open it for 60 s). Model host down: analysis pauses, records queue,
-nothing is lost, the dashboard keeps serving stored data. Generator down: labels are still produced, locations come
-from the gazetteer only, summaries say "generator offline". A source that returns 403 or times out is logged, raises
-a `source_failure` alert and does not stop the others. Jobs are guarded so two instances of the same job never run
-inside the API process; command-line workers select pending records in random order so parallel workers rarely
-collide, and the upsert makes any collision harmless.
+Each model client has a breaker (three failures open it for 60 s). Model host down: analysis pauses, records wait, nothing is lost, the dashboard serves stored data. Generator down: labels continue, locations come from the gazetteer, reports use a rule-based summary, topics fall back to key phrases. A failing source is logged per feed, backed off (429 by at least 15 minutes, 401/403/404 by six hours, others doubling from five minutes) and alerted on, and does not hold up the others. One record that keeps failing is retried five times, then set aside and counted against reliability. A crash in one connector stays in that connector. The API refuses to start in production on default secrets.
 
 ---
 
 ## 6. The pipeline in detail
 
-**Collect.** Connectors return `{source_record_id, url, published_at, text, lang_hint}`. Text is NFC-normalised,
-URLs removed, handles replaced with `@[user]` before storage, repeated characters collapsed. Insertion deduplicates
-on `(source_id, source_record_id)` and on a content hash. A run row records fetched, inserted, duplicate and error.
-Connectors are configuration (`config.type`), not code: `rss` for any feed list (Reddit's public Atom feeds for
-r/rajkot, r/gujarat and site search; Times of India Rajkot, Indian Express Rajkot, DeshGujarat and TV9 Gujarati
-newsroom feeds; YouTube channel feeds for RMC's official channel, Sandesh News, GSTV and Zee 24 Kalak), `gnews` and
-`bing-news` for the two aggregators with English, Gujarati and Hindi queries, `telegram` for public channel previews,
-`bluesky` and `mastodon` for the two open social networks, `import` for CSV/JSONL uploads of RMC complaint exports or
-any approved dataset, and `synthetic` for the labelled set. State-wide feeds pass a Rajkot filter (three scripts plus
-"RMC"/"mahanagarpalika") before storage; Reddit usernames are stripped from the feed body; rate limits are honoured.
-An administrator adds a new feed from the dashboard; `PUT /api/sources/{id}` reconfigures or disables any source.
-The first live run brought in 291 records; the second (7 November) added 313 from the new feeds in one pass.
+**Collect.** Connectors are configuration (`config.type`), not code, and return `{source_record_id, url, published_at, text, lang_hint}`. Original wording is stored with only handles replaced. Insertion deduplicates on `(source_id, source_record_id)` and, within one non-social source, on a content hash; hashes of erased items block them for good. Every fetch uses conditional GET where the server supports it. A run records fetched, inserted, duplicates and each feed's outcome. A source's health is derived from its feeds: `ok`, `partial`, `error`, `cooldown`, `empty` or `needs_credentials`. State-wide feeds keep an item only if it names Rajkot or RMC; "municipal corporation" alone also matches every other city. Feeds added by an administrator must be public addresses. `python -m civic backfill` reaches back months of Google News to give baselines history, marked so that the freshness indicator and the analysis queue treat it last.
 
-**Process.** Script detection; gazetteer matching in all scripts; ward-number parsing.
+**Process.** NFC normalisation, URL and handle handling, script detection, hashtag splitting, gazetteer matching in all scripts, ward-number parsing.
 
-**Analyse.** Flash: relevance (yes/no) and, for Latin text, language, refined by the English-share rule (4.10). Full: primary category, secondary category,
-intent, sentiment, sentiment target, severity, in one request. Relevance is `P(relevant) >= 0.5 and category !=
-not_civic`. Secondary categories with probability 0.3 or more are kept, so a post about a pothole that is also
-flooding is in both departments' views. Generator: gist (30 words max), up to five key phrases, up to four location
-mentions with English spelling, kind and explicit flag, a sarcasm flag. Embedding and near-duplicate assignment.
+**Analyse.** As in 4.2. A record is relevant when the full tier's category is civic and the screen did not rule it out. Secondary categories with probability 0.3 or more are kept, so a post about a pothole that is also flooding counts in both departments' views. Generator: gist of at most 30 words, up to five key phrases, up to four location mentions, a sarcasm flag.
 
-**Detect.** Daily series; category and category x area baselines; negative-share drift; locality repeats; source
-health (alerts, section 4.7); phrase bursts and novel embedding clusters (emerging topics, section 4.9). Everything
-is ranked by a number the page shows: z-score, burst score or novelty, always with the sample size.
+**Detect.** Sections 4.7 and 4.9. Everything is ranked by a number the page shows, always with its sample size.
 
-**Review.** Status `relevant | irrelevant | needs_verification | corrected | excluded`; corrected category, sentiment,
-intent; location confirmed or rejected; note; timestamp and reviewer recorded; audited. The uncertainty queue (4.11)
-fills the *needs verification* status automatically; re-analysis after a prompt upgrade never touches a human state.
+**Review.** Status `relevant | irrelevant | needs_verification | corrected | excluded`; corrected category, issue type, sentiment, intent and language; flags `duplicate | misleading | low_quality`; location confirm, reject or add; note, reviewer and time recorded; audited.
 
-**Act.** Department summaries hourly (7-day window) and on demand; daily/weekly/monthly reports; CSV export with the
-same filters as the explorer, every export audited with its row count and filters.
+**Act.** Department summaries hourly and on demand; scheduled and custom reports; CSV export of records, alerts, departments, topics and corrections, each audited.
 
 ---
 
-## 7. Use cases
+## 7. How it behaves
 
-**Monsoon waterlogging at a junction.** Over two days, residents post in Gujarati and romanised Gujarati about
-water standing at Mavdi Chowk, one includes "ward 12", a news site reports it in English. The decider labels
-drainage (primary) and roads (secondary) with high probability, severity 3; the gazetteer resolves Mavdi Chowk and
-Ward 12 explicitly; the embedding collapses the three cross-language rewordings of the same complaint into one
-cluster; the `locality_repeat` rule fires when three independent clusters exist; the Drainage department's summary
-cites the records and lists Mavdi Chowk as an area to investigate. The alert's evidence links open the posts.
+These walk through the behaviour the tests cover; the place names are examples.
 
-**A garbage-collection gap that is not a gap.** Thirty near-identical posts appear in an hour praising a rival
-contractor and blaming RMC. They form one or two clusters, so they count once or twice; the `volume_spike` rule needs
-five independent clusters and does not fire; an analyst looking at the explorer sees `is_duplicate` on 28 of them and
-can mark the cluster `needs_verification`. The platform shows a coordinated burst as what it is.
+**Waterlogging at a junction.** Over two days residents post in Gujarati and romanised Gujarati about water standing at Mavdi Chowk, and a news site reports it in English. The decider labels drainage with issue type waterlogging; the gazetteer resolves Mavdi Chowk explicitly; the rewordings and the translation are confirmed as one incident and count once; `locality_repeat` fires once three separate incidents have been reported there; the Drainage summary cites the records and lists the place to investigate.
 
-**Sarcasm.** "Thanks RMC, we can farm fish in the Gondal Road potholes now 🙏" is labelled negative, complaint,
-roads, Gondal Road explicit, with the sarcasm flag set by the generator. The sentiment question's instruction tells
-the model to read sarcasm as what it means, and the live record in the Roads department view shows exactly that.
+**A burst that is not a gap.** Thirty near-identical posts appear in an hour blaming RMC. They form one cluster, so they count once in every metric; `volume_spike` does not fire; `suspicious_volume` raises a low alert saying so; one action marks the whole cluster for verification.
 
-**News report versus complaint.** "RMC approves 12 crore for Kalawad Road resurfacing" is roads, intent `general`,
-sentiment `neutral`, target `none`. It appears in the department's volume with its intent, not in the negative
-share, and the summary prompt's evidence line shows "neutral/general" so the summariser does not describe it as a
-complaint.
+**Sarcasm.** "Thanks RMC, we can farm fish in the Gondal Road potholes now" reads as negative, complaint, roads, pothole, with the place explicit and the sarcasm flag set.
 
-**Department head on Monday morning.** The Roads & Buildings card: 13 independent reports this week against 12 last
-week, negative share 92% against 50%, areas Kalawad Road, 150 Feet Ring Road, Raiya Road; the `negative_share`
-alert (z 2.4) explains the jump; the grounded summary names seven road segments each with its record ids;
-priorities list "KKV Chowk on Kalawad Road [rec:308, rec:307]". Two clicks reach the original posts.
+**News against complaint.** "RMC approves 12 crore for Kalawad Road resurfacing" is roads, kind of text news, intent general, sentiment neutral. It counts in the department's volume with its kind shown, and the summary prompt sees "neutral/general" so it is not described as a complaint.
 
-**Public-relations team.** The weekly report's sentiment and intent tables, the appreciation posts filtered in the
-explorer (intent `appreciation`), and the per-language distribution tell them what citizens are responding to and in
-which language to respond.
+**A serious incident.** A report that a child was killed by a dumper on a named road is traffic, road safety, intent general: a serious event is not automatically a complaint about RMC, as FR-04 requires.
 
-**Planning official.** The map with "all categories" or one category, the coverage card ("88% of relevant records
-located"), the explicit/inferred counts per locality and the 30-day window give a defensible picture of where
-reports concentrate, with the centroid caveat visible on the page.
+**A department head's Monday.** The card shows this week against last, recurring issue types, areas, the summary with citations, priorities to investigate and what is still uncertain. Two clicks reach the original post and its publisher.
 
-**IT administrator.** The sources table shows every connector with its last run, record count and status; a
-connector that needs credentials or hits a rate limit raises a `source_failure` alert instead of silently thinning
-coverage; the audit log shows who exported what and when; retention is a single setting and the purge job's effect
-is visible.
+**A takedown.** A person asks for a post to be removed. An administrator erases it by URL with the request number as the reason. It is gone from search, maps, alerts and summaries, the next feed run does not bring it back, and the register records who, when and why.
 
-**Analyst closing the loop.** Filtering the explorer by `sentiment_p < 0.6` (the drawer shows every probability) and
-language `gu`, the analyst corrects a batch of Gujarati sentiment labels; counts update immediately; the next
-evaluation run against reviewer labels measures the model where it is weakest.
+**A source outage.** A feed starts refusing. Its run shows `partial`, its Details page shows the HTTP status and the next try, it backs off instead of hammering, an alert explains that coverage may be reduced, and every other source carries on.
 
 ---
 
 ## 8. Security, privacy and responsible AI
 
-| PRD requirement | Implementation |
-|---|---|
-| Role-based access enforced by the backend | JWT bearer tokens; five roles with a strict order; every route declares its minimum role; department users are query-scoped |
-| Audit | middleware logs every POST/PUT/DELETE with actor, path, status and client address; explicit entries for login success and failure, record views, reviews, exports (with row counts and filters), alert status changes, rule changes, retention changes, user changes, pipeline runs |
-| Data minimisation | text, time, URL and language only; handles redacted before storage; no profile enrichment; `author_ref` never populated |
-| Retention | per-deployment `retention_days` (default 180); purge job every 6 h soft-deletes expired records, replaces text with a stub and removes their analyses; audit rows remain |
-| Source terms | keyless public endpoints with a descriptive User-Agent; endpoints that refuse are reported, never circumvented |
-| Secrets | JWT secret generated into a mode-600 file on first run; database DSN from environment |
-| Encryption in transit | all services bind to loopback on one machine; a networked deployment puts TLS at the reverse proxy |
-| Misclassification | per-prediction probabilities; reviewer corrections; per-language evaluation; correction rate measurable |
-| Location errors | three-state method, approximate centroids, coverage shown |
-| Spam and coordination | near-duplicate clusters; cluster-based counting in every metric and alert |
-| False alerts | baselines, minimum samples, standard-deviation floors, analyst status workflow |
-| Misleading summaries | citation verification, insufficiency refusal, "conflicts or uncertainty" field |
-| Overstated public opinion | disclosure on every page and in every report |
-| No automated consequences | the platform exposes evidence; it never files, replies, or acts on a person |
+`docs/SECURITY.md` lists each control and the test behind it, with known gaps. `docs/PRIVACY.md` covers what is collected, access, retention, deletion, safeguards and open legal questions. `docs/DEPLOYMENT.md` lists exactly what leaves the deployment boundary: requests to configured sources, map tiles unless disabled, and alert notifications if configured.
 
-The controls the PRD's regulatory review needs (DPDP Act 2023 alignment, retention policy, security testing) are
-in place for RMC to sign off.
+Open for RMC: the DPDP review, the retention period, source terms per platform, an independent security test, and encryption at rest in the production deployment.
 
 ---
 
 ## 9. API
 
-All routes except login and health require a bearer token. Thirty-four routes under `/api`:
-
-- `auth/login`, `health`
-- `overview`, `records`, `records/{id}`, `records/{id}/review`, `search`, `export/records.csv`
-- `geo`, `gazetteer`, `emerging`, `trends`
-- `departments`, `departments/{name}/summarize`
-- `alerts`, `alerts/{id}/status`, `alert-rules`, `alert-rules/{id}`
-- `reports`, `reports/{id}`, `reports/generate`
-- `sources` (GET, POST), `sources/{id}` (PUT), `sources/{id}/run`, `sources/csv/upload`
-- `admin/users`, `admin/audit`, `admin/retention`, `admin/reanalyze`, `eval`, `pipeline/run`
-
-Response shapes are documented in `docs/API.md` and mirrored by the dashboard's contract.
+Seventy-one operations, each with a declared permission. `docs/API.md` is generated from the code and `docs/openapi.json` holds the schemas; interactive docs are at `/api/docs` outside production.
 
 ---
 
 ## 10. Operations
 
 ```
-.venv/bin/python -m civic init | seed | ingest [source] | analyze [n] | reanalyze [stale|all|synthetic|<source>] [n]
-                       | alerts | emerging | summaries [days] | report [period] | eval | status | serve
+.venv/bin/python -m civic init | seed | ingest [source] | backfill [months] | analyze [n] | reanalyze [stale|rules|all|synthetic|<source>] [n] | recluster
+                       | alerts | emerging | summaries [days] | report [period] | eval | status | kpis | backup | restore-drill | purge | create-admin <name> | serve
 scripts/start.sh | scripts/stop.sh        # detached API with a pid file
 ```
 
-The API process runs the scheduler: ingest every 10 minutes, analysis every 2 minutes, alerts and emerging topics
-every 10 minutes, summaries hourly, retention every 6 hours. `deploy/civic-api.service` is the user unit. Prompts
-carry a version; `status` and `/api/health` count analyses that are stale against it and `reanalyze stale` (or the
-Administration button) brings them up to date without touching reviewer decisions. Dependencies are the ARGUS
-model host, the Gemma 4 12B unit and the database container; `GET /api/health` reports all three plus the analysis
-backlog. The runbook (`docs/RUNBOOK.md`) covers start order, memory, failure modes, backup and re-evaluation.
+The API process runs the scheduler (`docs/RUNBOOK.md`). A nightly backup is taken, and a restore drill proves it restores into a throw-away database. Logs are rotated JSON; `/api/metrics` serves Prometheus; Administration shows job status and the PRD's indicators. `docs/DEPLOYMENT.md` covers the single-machine and container installs and every setting.
 
 ---
 
 ## 11. Evaluation
 
-`python -m civic eval` scores every analysed record of the labelled set and stores the result in the database, in
-`eval/latest.json` and `eval/REPORT.md`. The set is 240 synthetic posts authored with gold labels: 81 Gujarati (62
-in script, 19 romanised), 61 Hindi (48 in script, 13 romanised), 68 English, 30 code-mixed; every category, intent and
-sentiment; sarcasm, negation, news-report style, multi-issue posts, near-duplicate pairs, 189 with a named location.
+`python -m civic eval` scores the analysed records of each label set and stores the result in the database, `eval/latest.json` and `eval/REPORT.md`. `scripts/eval.py` documents the scoring rules. `eval/BENCHMARK.md` compares candidate models.
 
-Scoring rules are stated in the report so the numbers can be reproduced: category, intent and language count every
-record; sentiment is scored on civic records whose gold label is definite (a gold "uncertain" is an annotator
-abstention, so there is nothing to match; the strict five-label figure is printed beside it); location recall counts
-a hit when any resolved predicted entity is one of the gold places. Accuracy is reported next to macro-F1 because
-macro-F1 on a 240-post set is dominated by its rarest classes.
+<!-- EVAL:START -->
+Run of 2026-11-07, prompt version 2026-11-07.5.
 
-Run of 7 November 2026, prompt version 2026-11-07.3:
+**Real Rajkot records, held-out half.** 102 records sampled across sources and labelled blind by an AI annotator (Claude), not by qualified reviewers. The other 98 were used while refining the questions and are not reported as the result. Only 42 of these 102 are civic and almost all of those are news, so this measures reading the news accurately, not reading citizens' complaints.
 
 | Slice | n | Category F1 / acc | Sentiment F1 / acc | Intent F1 / acc | Language acc | Relevance F1 | Location recall |
 |---|---|---|---|---|---|---|---|
-| overall | 240 | 0.888 / 0.892 | 0.905 / 0.941 | 0.770 / 0.933 | 0.908 | 0.910 | 0.995 |
-| English | 68 | 0.897 / 0.897 | 0.940 / 0.918 | 0.917 / 0.921 | 1.000 | 0.951 | 1.000 |
-| Gujarati | 81 | 0.946 / 0.951 | 0.952 / 0.961 | 0.634 / 0.934 | 0.938 | 0.875 | 1.000 |
-| Hindi | 61 | 0.901 / 0.902 | 0.933 / 0.965 | 0.966 / 0.966 | 0.967 | 1.000 | 0.980 |
-| code-mixed | 30 | 0.646 / 0.700 | 0.472 / 0.893 | 0.402 / 0.893 | 0.500 | 0.815 | 1.000 |
-| romanised gu/hi | 62 | 0.788 / 0.806 | 0.489 / 0.915 | 0.495 / 0.915 | 0.645 | 0.820 | 1.000 |
+| overall | 102 | 0.70 / 0.91 | 0.82 / 0.83 | 0.49 / 0.95 | 1.00 | 0.94 | - |
+| English | 81 | 0.72 / 0.94 | 0.87 / 0.93 | 1.00 / 1.00 | 1.00 | 0.96 | - |
+| Gujarati | 15 | 0.48 / 0.73 | 0.65 / 0.60 | 0.44 / 0.80 | 1.00 | 0.78 | - |
+| Hindi | 5 | 1.00 / 1.00 | 0.40 / 0.67 | 1.00 / 1.00 | 1.00 | 1.00 | - |
+| code-mixed | 1 | 1.00 / 1.00 | 0.00 / 0.00 | 0.00 / 0.00 | 1.00 | 1.00 | - |
 
-Both PRD gates pass: category macro-F1 0.89 against 0.80 and sentiment macro-F1
-0.91 against 0.75 (strict five-label 0.72). Sentiment accuracy is above 0.9 in every script,
-including Gujarati (0.96) and romanised text (0.92); category and location are strong everywhere. The
-remaining errors are concentrated and legible in the confusion matrices: a handful of factual incident reports
-labelled neutral where the annotator wrote negative, sanitation posts split between drainage and public health, and
-the language label of romanised posts (0.65), where even the annotators' line between "Gujarati with English
-words" and "code-mixed" is a judgement call. That last number moved from 0.55 to 0.65 with the English-share rule
-(section 4.10); the share is stored with each analysis so a reviewer can see the evidence.
+Relevance precision 0.9286, recall 0.9286. Issue type accuracy 0.8889 on 36 records; kind-of-text accuracy 0.9744. Macro-F1 runs over the labels present, some with very few examples, so accuracy is the steadier number. Gates on this set: category not met, sentiment pass.
 
-The evaluation also reports model-versus-reviewer agreement from the live review workflow (kept vs changed labels
-per field over the last 90 days). It is empty until analysts review records, and from then on it is the accuracy
-signal that matters for Rajkot's real data. The gold labels of the synthetic set were authored with the posts, so
-this run validates the contract and the languages; the reviewer-labelled Rajkot set the pilot produces is the
-evaluation of record.
+**Labelled synthetic set.** 240 posts authored with their labels: every language, script, category, intent and sentiment, with sarcasm, negation, news style, multi-issue posts and near-duplicates. It validates the contract and the languages, not production accuracy, because the labels were written with the posts.
+
+| Slice | n | Category F1 / acc | Sentiment F1 / acc | Intent F1 / acc | Language acc | Relevance F1 | Location recall |
+|---|---|---|---|---|---|---|---|
+| overall | 240 | 0.92 / 0.92 | 0.89 / 0.95 | 0.93 / 0.95 | 0.89 | 1.00 | 0.99 |
+| English | 68 | 0.91 / 0.91 | 0.90 / 0.89 | 0.94 / 0.94 | 1.00 | 1.00 | 1.00 |
+| Gujarati | 81 | 0.96 / 0.96 | 0.98 / 0.99 | 0.77 / 0.95 | 0.91 | 1.00 | 1.00 |
+| Hindi | 61 | 0.93 / 0.93 | 0.93 / 0.96 | 0.97 / 0.97 | 0.93 | 1.00 | 0.98 |
+| code-mixed | 30 | 0.76 / 0.80 | 0.48 / 0.93 | 0.54 / 0.93 | 0.50 | 1.00 | 1.00 |
+| romanised gu/hi | 62 | 0.87 / 0.87 | 0.49 / 0.95 | 0.62 / 0.95 | 0.58 | 1.00 | 1.00 |
+| first person | 3 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 | 1.00 | 1.00 |
+| multi issue | 18 | 0.48 / 0.56 | 0.49 / 0.94 | 1.00 / 1.00 | 0.83 | 1.00 | 1.00 |
+| near duplicate | 18 | 1.00 / 1.00 | 0.47 / 0.89 | 0.58 / 0.89 | 1.00 | 1.00 | 1.00 |
+| negation | 9 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 | 1.00 | 1.00 |
+| news report | 16 | 1.00 / 1.00 | 0.29 / 0.75 | 1.00 / 1.00 | 1.00 | 1.00 | 1.00 |
+| question | 20 | 0.89 / 0.90 | 0.65 / 0.93 | 0.49 / 0.94 | 1.00 | 1.00 | 1.00 |
+| sarcasm | 19 | 0.84 / 0.89 | 1.00 / 1.00 | 0.29 / 0.79 | 0.79 | 1.00 | 0.93 |
+
+Gates on this set: category macro-F1 0.92 against 0.80 (pass); sentiment macro-F1 0.89 against 0.75 (pass). Sentiment is scored on civic records with a definite gold label; the strict five-label figure, which also counts the three posts whose gold label is 'uncertain', is 0.71. Accuracy is shown beside macro-F1 because macro-F1 on 240 posts is dominated by its rarest classes.
+Multi-issue posts: a second gold service was found in 13 of 18. Translated pairs: 18 of 18 posts share a cluster with their partner; 3 other posts were merged wrongly. Location precision 0.9799 over 199 sub-city assignments. Complaint-versus-other macro-F1 0.943.
+
+
+**Deployment status.** Restricted to a human-reviewed pilot (PRD 14.1): no reviewer-labelled, representative Rajkot set exists yet. Create one in the Annotation page.
+<!-- EVAL:END -->
 
 ---
 
 ## 12. Pilot scope and what grows with RMC
 
-- **Sources.** Reddit, Google News (three languages), Bluesky, Mastodon and approved imports are wired in; YouTube
-  and the X/Meta platforms are added as connectors under RMC's credentials, with no schema or pipeline change.
-- **Geography.** Locality-level attribution is live on approximate centroids; loading RMC's ward shapefile upgrades
-  it to ward-level maps and department-by-ward matrices.
-- **Trends.** Baselines strengthen with every week of data; the minimum-sample rule keeps early alerts conservative
-  by design, so analysts see signal rather than noise from day one.
-- **Models.** Per-language evaluation is built in; the pilot's own reviewer corrections become the Rajkot-labelled
-  set that drives the next round of sentiment improvement.
+- **Sources.** Running today: news aggregators and newsrooms in three languages, Reddit, YouTube channels, Telegram previews, Mastodon. Built and waiting for credentials: Bluesky, YouTube comments, X. Waiting for an arrangement: RMC's complaint export. These first-person sources are where most complaints live, so they matter more than anything else on this list (`docs/SOURCE_FEASIBILITY.md`).
+- **Evaluation of record.** The Annotation page is ready for reviewers; the deployment stays restricted to a reviewed pilot until they have labelled a representative set.
+- **Geography.** Locality-level attribution works on approximate points; uploading RMC's ward boundaries adds polygons and ward totals without a code change.
+- **Trends.** Baselines strengthen with every week of data. Alerts on short history say so and are marked down.
+- **Production footing.** A dedicated encrypted database, off-site backups, RMC's identity provider if required, and an independent security test.
 
 ---
 
 ## 13. Roadmap
 
-1. Reviewer-labelled Rajkot set (500+ posts across languages) as the evaluation of record; retrain nothing until it
-   exists.
-2. Reviewer-labelled sentiment examples for romanised text folded into the decider instructions; re-run the
-   per-language table after each change (the prompt-version mechanism makes this a ten-minute cycle).
-3. Official ward shapefile into PostGIS; ward-level maps and department-ward matrices.
-4. Credentialed connectors (YouTube Data API for comments on RMC's own channel, X API if RMC procures it, RMC
-   complaint-system export as a scheduled import).
-5. Alert delivery by email; alert grouping and precision tracking from the analyst workflow.
-6. Fine-tuned classifiers for the two highest-volume facets, evaluated per language against the decider before
-   replacing a tier.
-7. Image-based issue evidence (the model host already serves vision through the same contract) once lawful access
-   and validation exist.
-8. React port of the dashboard if RMC's IT standards require it.
+1. RMC user acceptance testing with the script in `docs/UAT.md`.
+2. A reviewer-labelled Rajkot set of 500 or more records, with a fifth labelled twice. Re-run the per-language tables; the prompt-version mechanism makes each refinement cycle short.
+3. RMC's complaint export on a schedule; X and YouTube comments under RMC's credentials.
+4. Official ward boundaries; department-by-ward views.
+5. Fine-tuned classifiers for the highest-volume facets, evaluated per language against the decider before replacing a tier.
+6. Image-based evidence, once lawful access and validation exist.
+7. Integration with RMC's complaint system and service-resolution analytics, per PRD section 21.
 
 ---
 
 ## 14. Deliverables against the PRD
 
+`docs/TRACEABILITY.md` maps every requirement to code, test and status.
+
 | PRD deliverable (section 19) | Where |
 |---|---|
-| Functional web dashboard | `web/index.html`, served at `/` |
-| Configurable, authorised ingestion pipeline | `civic/ingest.py`, Administration page |
-| Multilingual processing and classification | `civic/nlp.py` |
-| Sentiment and intent analysis | decider questions in `civic/nlp.py` |
-| Geographic analysis with uncertainty | gazetteer, `record_locations`, Geographic Intelligence page |
-| Trend detection and configurable alerts | `civic/analytics.py`, Alerts Center |
-| Emerging-issue detection | `civic/emerging.py`, Trends & Emerging page |
-| Department reports and exports | summaries, reports, CSV export |
-| Reviewer workflow | record drawer, `reviews` tables, automatic verification queue |
-| RBAC and audit logging | `civic/auth.py`, audit middleware |
-| Documented schema and API | `civic/schema.sql`, `docs/API.md` |
-| Model evaluation with per-language results | `scripts/eval.py`, `eval/REPORT.md` |
-| Deployment guide, configuration, runbook | `README.md`, `docs/RUNBOOK.md`, `deploy/` |
-| Privacy, security, retention documentation | `docs/PRIVACY.md` |
-| Pilot evaluation with limitations | this document, sections 11-12 |
+| Functional web dashboard | `web/`, served at `/` |
+| Configurable, authorised ingestion pipeline | `civic/ingest.py`, Administration |
+| Multilingual processing and classification | `civic/nlp.py`, `civic/taxonomy.py` |
+| Sentiment and intent analysis | Decider questions in `civic/nlp.py` |
+| Geographic analysis with uncertainty | Gazetteer, `record_locations`, `civic/geoutil.py`, Geographic Intelligence |
+| Trend detection and configurable alerts | `civic/analytics.py`, `civic/emerging.py`, Alerts Center, Trends & Emerging |
+| Department reports and exports | `civic/reports.py`, CSV and PDF |
+| Reviewer workflow | Record drawer, verification queue, `reviews` |
+| RBAC and audit logging | `civic/auth.py`, hash-chained `audit_log` |
+| Documented schema and API | `docs/SCHEMA.md`, `docs/API.md`, `docs/openapi.json` |
+| Model evaluation with per-language results | `civic/evaluation.py`, `eval/REPORT.md`, `eval/BENCHMARK.md` |
+| Deployment guide, configuration, runbook | `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`, `Dockerfile`, `docker-compose.yml`, `deploy/` |
+| Privacy, security, retention documentation | `docs/PRIVACY.md`, `docs/SECURITY.md` |
+| Pilot evaluation with limitations | `docs/PILOT_REPORT.md` (stakeholder feedback section awaits UAT), `eval/NFR.md` |
 
-Definition-of-done items (section 20) met on day one: sources configured and ingested; records stored,
-deduplicated and traceable; language, category, sentiment and intent on every analysed record; geography with
-uncertainty; filterable evidence; department trends and summaries; configurable, audited alerts; reports and
-exports; RBAC, retention and audit in place and exercised; model evaluation reported per language with the category
-gate passed. The pilot is ready for RMC user acceptance testing with analyst review in the loop, which is the
-operating mode the PRD prescribes for a first deployment.
+Definition of done (section 20): sources configured and ingested; records stored, deduplicated and traceable; language, category, sentiment and intent on every analysed record; geography with uncertainty; filterable evidence; department trends and summaries; configurable, audited alerts; reports and exports; access, retention and audit exercised by automated tests. The two items that remain are RMC's by design: the independent security test and user acceptance, for which `docs/UAT.md` is ready.

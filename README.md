@@ -3,135 +3,118 @@
 **Evidence-linked civic sentiment and issue intelligence for Rajkot Municipal Corporation**
 Problem statement PS000158 (Track 1, AI / NLP / CivicTech). Built on the ARGUS stack on the DGX Spark.
 
-Civic Sentinel collects public, permitted online feedback about Rajkot's civic services, reads it in Gujarati,
-Hindi, English and code-mixed/romanised text, classifies civic category, intent and sentiment with **calibrated
-probabilities**, attributes posts to localities with explicit uncertainty, detects emerging and recurring concerns,
-and presents all of it through a role-based dashboard, department summaries that cite their evidence, configurable
-alerts and exportable reports. It is decision support: it never files complaints, never acts on individuals, and
-never presents online activity as a poll of Rajkot's residents.
+Civic Sentinel collects public, permitted online feedback about Rajkot's civic services, reads it in Gujarati, Hindi, English and code-mixed or romanised text, classifies civic category, issue type, kind of text, intent and sentiment with **calibrated probabilities**, attributes posts to places with explicit uncertainty, detects unusual rises and new topics, and presents all of it through a role-based dashboard, department summaries in which every claim cites its evidence, configurable alerts and exportable reports. It is decision support: it never files complaints, never acts on individuals, and never presents online activity as a poll of Rajkot's residents.
 
-The full product and architecture description is `docs/SYSTEM.md`.
+Start with `docs/SYSTEM.md` for the product and architecture, and `docs/TRACEABILITY.md` for how each PRD requirement was met.
 
 ## What runs
 
 | Layer | Component | Where |
 |---|---|---|
-| Decisions | **pplx-decider v1.2** - 27B "full" tier + 4.5B "flash" tier, served by the ARGUS model host (`~/argus/ops/modelhost`) | `127.0.0.1:30003` |
-| Generation | **Gemma 4 12B** on SGLang with xgrammar JSON schemas (ARGUS tool build) | `127.0.0.1:30001` |
-| Embeddings | **pplx-embed-v1** 1024-d dense, same model host | `127.0.0.1:30003/v1/embeddings` |
-| Storage | PostgreSQL 16 + pgvector + pg_trgm (ARGUS sandbox container `argus-sandbox-db`), database `civic` | `127.0.0.1:55433` |
-| API + UI | FastAPI (`civic/api.py`) serving `web/index.html`; APScheduler runs ingest / analyse / alerts + emerging / summaries / retention | `127.0.0.1:8900` |
+| Decisions | **pplx-decider v1.2**: 27B "full" and 4.5B "flash" tiers, on the ARGUS model host | `127.0.0.1:30003` |
+| Generation | **Gemma 4 12B** on SGLang with xgrammar JSON schemas | `127.0.0.1:30001` |
+| Embeddings | **pplx-embed-v1**, 1024-d, same model host | `127.0.0.1:30003/v1/embeddings` |
+| Storage | PostgreSQL 16 + pgvector + pg_trgm, database `civic` | `127.0.0.1:55433` |
+| API and dashboard | FastAPI (`civic/api.py`) serving `web/`; the scheduler runs ingest, analysis, topics and alerts, summaries, reports, retention and backups | `127.0.0.1:8900` |
 
-Why a *decider* and not a chat model for the labels: the decider is a generative discriminator. It reads the post and
-answers typed questions (one of N options, yes/no, or a level on a scale) with a probability for every option. The
-dashboard's confidence numbers are those probabilities, measured on the model card to be calibrated, which is what
-the PRD's "confidence per prediction" and "manual correction of uncertain findings" need. The 12B only does what a
-discriminator cannot: write the one-line English gist, extract location mentions, title emerging topics and write
-grounded summaries.
+Why a *decider* and not a chat model for the labels: it reads the post and answers typed questions (one of N options, yes/no, a level on a scale) with a probability for every option. The dashboard's confidence numbers are those probabilities, which is what "confidence per prediction" and "correct the uncertain ones first" need. Gemma only does what a discriminator cannot: the English gist, location mentions, topic titles and grounded summaries.
 
 ## Pipeline
 
-1. **Collect** (`civic/ingest.py`) - connectors are configuration (`config.type`): `rss` for any feed list (Reddit's
-   public Atom feeds for r/rajkot, r/gujarat and site search; Times of India Rajkot, Indian Express Rajkot,
-   DeshGujarat and TV9 Gujarati; YouTube channel feeds for RMC's official channel, Sandesh, GSTV and Zee 24 Kalak),
-   `gnews` and `bing-news` (English, Gujarati and Hindi queries), `telegram` public channel previews, `bluesky`,
-   `mastodon`, `import` (CSV/JSONL of approved datasets) and the labelled `synthetic` set. State-wide feeds pass a
-   Rajkot filter before storage; Reddit usernames are stripped; rate limits are honoured. Administrators add any
-   RSS/Atom feed from the dashboard. Stable ids + content hashes deduplicate; every run is logged with
-   fetched/inserted/duplicate counts; source health is visible in Administration and raises an alert.
-2. **Process** (`civic/nlp.py`) - NFC normalisation, URL stripping, handle redaction (`@[user]`; handles are never
-   stored), script detection (Gujarati / Devanagari / Latin / mixed), gazetteer matching in all three scripts plus
-   romanised aliases, ward-number detection, and for romanised text a transparent English-share rule that settles
-   "code-mixed" versus Gujarati/Hindi.
-3. **Analyse** - flash tier screens relevance and language; full tier answers six facets in one request (primary
-   category, secondary category, intent, sentiment, sentiment target, severity 0-4); the 12B produces gist, key
-   phrases and location mentions under a strict JSON schema; the embedding collapses near-duplicates (cosine >= 0.92
-   within 7 days) into clusters that count once. Low-confidence or borderline results go to the *needs verification*
-   queue with their reasons. Every analysis records the prompt version; `reanalyze stale` re-labels after a change.
-4. **Detect** (`civic/analytics.py`, `civic/emerging.py`) - alerts: per category and category x area volume vs the
-   mean/sd of 28 days of same-length windows (z-score, minimum sample), negative-share drift (two-proportion z),
-   locality repeats, source failures. Emerging topics: key-phrase bursts (observed vs expected over dedupe clusters)
-   and novel embedding clusters (no close precedent in the baseline, single-linkage grouping, generator-written
-   title). Every alert and topic stores its numbers and the record ids behind it.
-5. **Review** - analysts mark records relevant / irrelevant / needs verification / corrected / excluded, correct
-   labels and locations. Originals stay in `analyses`; the effective label is `COALESCE(correction, model)`; every
-   review is audited, feeds the model-versus-reviewer agreement table, and survives re-analysis.
-6. **Act** - department summaries are written only from retrieved records, must cite `[rec:ID]`, citations are
-   verified against the evidence set (unverifiable ones are removed), and a department with fewer than 5 independent
-   records gets "insufficient evidence" instead of prose. Daily/weekly/monthly reports and CSV exports (audited).
+1. **Collect** (`civic/ingest.py`). Connectors are configuration: any RSS/Atom list (Reddit's public feeds, Times of India Rajkot, Indian Express Rajkot, DeshGujarat, TV9 Gujarati, YouTube channel feeds), Google and Bing News in three languages, Telegram previews, Mastodon, Bluesky, CSV/JSONL upload, a watched folder for complaint exports, and credentialed connectors for YouTube comments and X. Conditional GET, retries, per-feed back-off and honest per-feed health. Handles are redacted and bylines stripped before storage.
+2. **Process and analyse** (`civic/nlp.py`). Script detection, gazetteer matching in three scripts, then the flash tier screens, the full tier labels six facets, the full tier again gives issue type and kind of text, Gemma writes the gist, and embeddings with a decider check cluster copies, translations and rewrites of one incident so that they count once. Uncertain results go to a verification queue with the reason. Posts are treated as untrusted input throughout.
+3. **Detect** (`civic/analytics.py`, `civic/emerging.py`). Seven kinds of alert with transparent numbers and safeguards for thin history, single sources and changes in source activity; key-phrase bursts and novel embedding clusters. One situation is one alert. Synthetic data is out unless explicitly chosen.
+4. **Review.** Analysts correct labels, confirm or reject locations, flag records and mark whole clusters. Originals stay; corrections override everywhere; re-analysis keeps human decisions.
+5. **Act** (`civic/reports.py`). Department summaries whose every claim cites records, refused on thin evidence. Scheduled and custom reports in Markdown, HTML and PDF. Audited CSV exports. Webhook and email alerts.
 
 ## Run it
 
 ```bash
-cd ~/civic-sentinel
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m civic init            # schema, sources, alert rules, demo users
-.venv/bin/python -m civic seed            # Rajkot gazetteer (78 entities) + 240 labelled synthetic posts
-.venv/bin/python -m civic ingest          # all enabled live connectors
+.venv/bin/python -m civic seed            # Rajkot gazetteer and 240 labelled synthetic posts
+.venv/bin/python -m civic ingest          # all enabled connectors
+.venv/bin/python -m civic backfill 6      # optional: six months of news history for baselines
 .venv/bin/python -m civic analyze 500     # classify pending records
-.venv/bin/python -m civic reanalyze stale # re-label records analysed under an older prompt version
-.venv/bin/python -m civic alerts          # evaluate alert rules
-.venv/bin/python -m civic emerging        # phrase bursts + novel clusters
-.venv/bin/python -m civic summaries 7     # grounded department summaries
-.venv/bin/python -m civic report weekly   # markdown report into the reports table
-.venv/bin/python -m civic eval            # accuracy + macro-F1 per task and per language -> eval/REPORT.md
+.venv/bin/python -m civic eval            # per-language and per-content-type results -> eval/REPORT.md
+scripts/start.sh                          # API and dashboard on http://127.0.0.1:8900 (detached; scripts/stop.sh)
 .venv/bin/python -m civic status          # sources, backlog, stale analyses, queue, alerts, topics
-scripts/start.sh                          # API + dashboard on http://127.0.0.1:8900 (detached; scripts/stop.sh)
-.venv/bin/python -m pytest -q tests       # model-free tests (16)
 ```
 
-Service unit: `deploy/civic-api.service` (`ln -s` into `~/.config/systemd/user/`, then `systemctl --user enable --now civic-api`).
-The scheduler inside the API runs ingest every 10 min, analysis every 2 min, alerts and emerging topics every 10 min,
-summaries hourly, retention purge every 6 h. Demo accounts: `admin/admin123`, `muni/muni123`, `analyst/analyst123`,
-`dept_roads/dept123`, `viewer/viewer123` - change them before any real deployment.
+Demo accounts (pilot only, refused in production): `admin/admin123`, `muni/muni123`, `analyst/analyst123`, `dept_roads/dept123`, `viewer/viewer123`.
+
+`docs/DEPLOYMENT.md` covers the permanent install, containers with TLS, every setting, and what production requires. `docs/RUNBOOK.md` covers operations, failure modes, backups and tests.
 
 ## Dashboard pages
 
-Overview - Issue Explorer (filters, evidence drawer, semantic search, CSV export) - Geographic Intelligence (Leaflet
-map of locality centroids, coverage card) - Trends & Emerging (emerging topics with evidence, category series, baseline
-table, weekly negative share, posting profiles) - Department Analytics (grounded summaries with citation chips) -
-Alerts Center (status workflow, rule editor) - Reports - Administration (sources with add/enable/run/upload,
-pipeline and re-analysis, users, audit log, retention, evaluation with confusion matrices and reviewer agreement,
-model health). A banner is shown whenever synthetic records are present in the window.
+Overview, Issue Explorer, Geographic Intelligence, Trends & Emerging, Department Analytics, Alerts Center, Reports, Annotation, Administration. Each user sees only what their role permits, and the server enforces it.
+
+![Overview](docs/screenshot-overview.png)
 
 ## Evaluation
 
-`python -m civic eval` scores the pipeline on the 240 labelled synthetic posts (accuracy and macro-F1 for category,
-sentiment and intent; language accuracy; relevance F1; location recall) overall, per language and for romanised text,
-prints confusion matrices, checks the PRD 14.1 gates (category >= 0.80, sentiment >= 0.75) and reports
-model-versus-reviewer agreement from the live review workflow. Sentiment is scored on civic records with a definite
-gold label (gold "uncertain" is an annotator abstention and is excluded; the strict five-label figure is printed
-beside it). See `eval/REPORT.md`.
+<!-- EVAL:START -->
+Run of 2026-11-07, prompt version 2026-11-07.5.
 
-Run of 7 Nov 2026 (prompt version 2026-11-07.3, 240 posts): category macro-F1 **0.89** (gate PASS,
-accuracy 0.89), sentiment macro-F1 **0.91** (gate PASS, accuracy 0.94 on 222 civic records with a definite
-gold label; strict five-label figure 0.72), intent accuracy 0.93, language accuracy 0.91, relevance F1
-0.91, location recall 0.99. Per language: Gujarati sentiment accuracy 0.96, Hindi 0.96, English
-0.92, romanised 0.92. The weakest number is language identification of romanised text (0.65; the
-"code-mixed" boundary is fuzzy even for the annotators), which is why the English-share rule and the share it computes are
-stored with every analysis for reviewers to see.
+**Real Rajkot records, held-out half.** 102 records sampled across sources and labelled blind by an AI annotator (Claude), not by qualified reviewers. The other 98 were used while refining the questions and are not reported as the result. Only 42 of these 102 are civic and almost all of those are news, so this measures reading the news accurately, not reading citizens' complaints.
 
-**The gold labels were authored together with the synthetic posts, so this validates the contract and the
-languages, not production accuracy; a reviewer-labelled Rajkot set must replace it before any deployment claim.**
+| Slice | n | Category F1 / acc | Sentiment F1 / acc | Intent F1 / acc | Language acc | Relevance F1 | Location recall |
+|---|---|---|---|---|---|---|---|
+| overall | 102 | 0.70 / 0.91 | 0.82 / 0.83 | 0.49 / 0.95 | 1.00 | 0.94 | - |
+| English | 81 | 0.72 / 0.94 | 0.87 / 0.93 | 1.00 / 1.00 | 1.00 | 0.96 | - |
+| Gujarati | 15 | 0.48 / 0.73 | 0.65 / 0.60 | 0.44 / 0.80 | 1.00 | 0.78 | - |
+| Hindi | 5 | 1.00 / 1.00 | 0.40 / 0.67 | 1.00 / 1.00 | 1.00 | 1.00 | - |
+| code-mixed | 1 | 1.00 / 1.00 | 0.00 / 0.00 | 0.00 / 0.00 | 1.00 | 1.00 | - |
 
-## Honest limits
+Relevance precision 0.9286, recall 0.9286. Issue type accuracy 0.8889 on 36 records; kind-of-text accuracy 0.9744. Macro-F1 runs over the labels present, some with very few examples, so accuracy is the steadier number. Gates on this set: category not met, sentiment pass.
 
-- Bluesky's public search refuses this network (HTTP 403); the connector is kept and works with a session. X,
-  Instagram, Facebook and YouTube *comments* are not collected - access must be procured. Reddit feeds, both news
-  aggregators, the four newsroom feeds, the four YouTube channel feeds, Telegram previews and Mastodon work today.
-- Gazetteer coordinates are approximate locality centroids; ward membership needs the official RMC ward shapefile
-  (18 placeholders are loaded). No post is ever given coordinates of its own.
-- Trend baselines need history; with a few days of data the z-scores and burst scores are indicative only and the
-  minimum-sample rules suppress most alerts and topics.
-- One GB10 serves all four models; sustained throughput is roughly 12-15 relevant records per minute.
-- PostGIS is not used (pgvector image); distance logic is centroid-based. Swap the image if ward polygons arrive.
-- The DPDP Act 2023 review, retention policy sign-off and security testing in PRD 12 are RMC's decisions; the
-  controls they need (RBAC on every route, audit log, retention purge, handle redaction, no profile enrichment) are in.
+**Labelled synthetic set.** 240 posts authored with their labels: every language, script, category, intent and sentiment, with sarcasm, negation, news style, multi-issue posts and near-duplicates. It validates the contract and the languages, not production accuracy, because the labels were written with the posts.
+
+| Slice | n | Category F1 / acc | Sentiment F1 / acc | Intent F1 / acc | Language acc | Relevance F1 | Location recall |
+|---|---|---|---|---|---|---|---|
+| overall | 240 | 0.92 / 0.92 | 0.89 / 0.95 | 0.93 / 0.95 | 0.89 | 1.00 | 0.99 |
+| English | 68 | 0.91 / 0.91 | 0.90 / 0.89 | 0.94 / 0.94 | 1.00 | 1.00 | 1.00 |
+| Gujarati | 81 | 0.96 / 0.96 | 0.98 / 0.99 | 0.77 / 0.95 | 0.91 | 1.00 | 1.00 |
+| Hindi | 61 | 0.93 / 0.93 | 0.93 / 0.96 | 0.97 / 0.97 | 0.93 | 1.00 | 0.98 |
+| code-mixed | 30 | 0.76 / 0.80 | 0.48 / 0.93 | 0.54 / 0.93 | 0.50 | 1.00 | 1.00 |
+| romanised gu/hi | 62 | 0.87 / 0.87 | 0.49 / 0.95 | 0.62 / 0.95 | 0.58 | 1.00 | 1.00 |
+
+Gates on this set: category macro-F1 0.92 against 0.80 (pass); sentiment macro-F1 0.89 against 0.75 (pass). Sentiment is scored on civic records with a definite gold label; the strict five-label figure, which also counts the three posts whose gold label is 'uncertain', is 0.71. Accuracy is shown beside macro-F1 because macro-F1 on 240 posts is dominated by its rarest classes.
+
+**Deployment status.** Restricted to a human-reviewed pilot (PRD 14.1): no reviewer-labelled, representative Rajkot set exists yet. Create one in the Annotation page.
+<!-- EVAL:END -->
+
+Full results, confusion matrices and content-type slices are in `eval/REPORT.md`; candidate models are compared in `eval/BENCHMARK.md`; performance against PRD section 11 is in `eval/NFR.md`.
+
+## Tests
+
+| Suite | What it covers | Needs |
+|---|---|---|
+| `pytest tests` | Authorisation across every route and role, ingestion failures and recovery, review, alerts, reports, retention and erasure, audit chain, taxonomy, annotation, evaluation, and in `test_hardening.py` each way an independent review found the system could lose, leak or misreport something | A test database; no GPU |
+| `scripts/smoke_live.py` | The real models keep the contract the fakes assume, including prompt-injection attempts | Model services |
+| `scripts/ui_check.py` | Every page for every role in a real browser, keyboard use, phone width, stored-XSS payloads, full workflows, WCAG 2.1 AA rules in both themes | Playwright, axe-core |
+| `scripts/loadtest.py` | Dashboard latency at 100,000 records | Database |
+
+## What this does not do yet
+
+- **It mostly sees news.** Keyless sources carry little first-person complaint. X, Instagram and Facebook need access RMC must procure, and RMC's complaint export needs an arrangement; connectors or import paths exist for all but Meta's (`docs/SOURCE_FEASIBILITY.md`).
+- **It is restricted to a human-reviewed pilot.** No reviewer-labelled, representative Rajkot set exists yet, so the PRD 14.1 gates have not been measured on the data they specify. The Annotation page is ready for that work.
+- **Connectors for Bluesky sessions, YouTube comments and X are tested against simulated responses,** not the live services, because no credentials exist. Bluesky's public search refuses this network.
+- **Ward polygons await RMC's map.** Places are approximate points: 23 checked against OpenStreetMap, 36 not found there and marked so.
+- **Trend baselines are short,** and alerts on short history say so.
+- **RMC's decisions remain open:** DPDP review, retention sign-off, source terms, independent security test, encryption at rest, user acceptance (`docs/SECURITY.md`, `docs/PRIVACY.md`, `docs/UAT.md`).
 
 ## Layout
 
 ```
-civic/            config, db + schema.sql, models_client (decider / generator / embedder), nlp, ingest, analytics, emerging, auth, api
-web/index.html    the dashboard (single file, Chart.js + Leaflet)
-data/             gazetteer_rajkot.json, demo_posts.jsonl (synthetic, labelled), english_words.txt.gz (code-mix rule)
-scripts/          eval.py, start.sh, stop.sh;  tests/  unit + smoke tests;  deploy/  systemd unit;  docs/  SYSTEM, API, runbook, privacy
+civic/      config, db + schema.sql, scope (live/demo and department filter), taxonomy, models_client, nlp, ingest, analytics, emerging, reports,
+            evaluation, annotation, metrics, notify, ops (backup), geoutil, auth, api
+web/        the dashboard: index.html, app.js, app.css, vendor/ (Chart.js and Leaflet, served locally)
+data/       gazetteer_rajkot.json, demo_posts.jsonl (synthetic, labelled), rajkot_silver.jsonl (AI-annotated keys and labels), english_words.txt.gz
+scripts/    start, stop, smoke_live, ui_check, serve_ui_test, loadtest, docker_smoke, benchmark, prompt_lab, gen_docs, pilot_report, screenshots
+video/      the scripts that film the product video from the running product
+tests/      unit and integration tests
+deploy/     user unit, Caddyfile
+docs/       SYSTEM, TRACEABILITY, API, SCHEMA, DEPLOYMENT, RUNBOOK, PRIVACY, SECURITY, SOURCE_FEASIBILITY, UAT, PILOT_REPORT
+eval/       REPORT, BENCHMARK, NFR
 ```
